@@ -66,6 +66,101 @@
           ".validate": false
         }
       }
+    },
+    "draftRoomsV5": {
+      "$code": {
+        ".read": "auth != null && data.child('hostUid').val() === auth.uid",
+        ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('expires').isNumber() && newData.child('expires').val() > now && newData.child('expires').val() <= now + 21660000 && !newData.child('members').exists() && !newData.child('joins').exists() && !newData.child('requests').exists() && !newData.child('replies').exists() && !newData.child('departures').exists()) || (data.exists() && data.child('hostUid').val() === auth.uid && (!newData.exists() || newData.child('hostUid').val() === auth.uid)))",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.hasChildren(['hostUid','expires','accepting','state'])",
+        "hostUid": {
+          ".validate": "newData.isString()"
+        },
+        "expires": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 21660000"
+        },
+        "accepting": {
+          ".validate": "newData.isBoolean()"
+        },
+        "state": {
+          ".read": "auth != null && data.parent().child('members').child(auth.uid).child('status').val() === 'accepted' && data.parent().child('expires').val() > now",
+          ".validate": "newData.isString() && newData.val().length <= 200000"
+        },
+        "joins": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && data.parent().parent().child('hostUid').exists() && data.parent().parent().child('hostUid').val() !== auth.uid && data.parent().parent().child('accepting').val() === true && data.parent().parent().child('expires').val() > now && !(data.parent().parent().child('members').child($uid).child('status').val() === 'accepted')",
+            ".validate": "newData.hasChildren(['name'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "members": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['status']) && ((newData.child('status').val() === 'accepted' && newData.child('seat').isString()) || (newData.child('status').val() === 'rejected' && newData.child('reason').isString()))",
+            "status": {
+              ".validate": "newData.val() === 'accepted' || newData.val() === 'rejected'"
+            },
+            "seat": {
+              ".validate": "newData.isString() && newData.val().length === 16"
+            },
+            "reason": {
+              ".validate": "newData.isString() && newData.val().length <= 250"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "requests": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('members').child($uid).child('status').val() === 'accepted' && data.parent().parent().child('expires').val() > now && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['id','action','round','amount'])",
+            "id": {
+              ".validate": "newData.isString() && newData.val().length === 32"
+            },
+            "action": {
+              ".validate": "newData.val() === 'bid' || newData.val() === 'pass' || newData.val() === 'next'"
+            },
+            "round": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 120"
+            },
+            "amount": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "replies": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && data.parent().parent().child('members').child($uid).child('status').val() === 'accepted' && data.parent().parent().child('expires').val() > now",
+            ".validate": "newData.hasChildren(['id','error'])",
+            "id": {
+              ".validate": "newData.isString() && newData.val().length === 32"
+            },
+            "error": {
+              ".validate": "newData.isString() && newData.val().length <= 500"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "departures": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('members').child($uid).child('status').val() === 'accepted' && data.parent().parent().child('expires').val() > now && !data.exists() && newData.val() === true",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
