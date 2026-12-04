@@ -17,7 +17,23 @@ window.DraftImages=(()=>{
   if(sports[category])return {titles:[name,name+' ('+sports[category]+')'],label:'Athlete reference'};
   return null;
  }
+ async function costume(name){
+  const base=name.replace(/^Fantastic Four — /,'').split(' — ')[0];
+  // Free-licensed reference only. Never label cosplay as an official film still.
+  const q=base==='Spider-Man'?'Spider-Man':base==='The Watcher'?'Watcher Marvel':base==='The Thing'?'Thing Fantastic Four':base;
+  const url=new URL('https://commons.wikimedia.org/w/api.php');
+  url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrnamespace:'6',gsrsearch:'"'+q+'" cosplay Marvel',gsrlimit:'8',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'480'});
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3500);
+  try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)return null;const data=await response.json();
+   const token=norm(base.replace(/^The /,''));
+   for(const page of data.query?.pages||[]){const t=page.title||'',ii=page.imageinfo?.[0],license=ii?.extmetadata?.LicenseShortName?.value||'';
+    if(!norm(t).includes(token)||!/cosplay|costume|cosplayer|comic.con/i.test(t)||!ii?.thumburl?.startsWith('https://upload.wikimedia.org/wikipedia/commons/')||!/(CC BY|CC0|Public domain)/i.test(license))continue;
+    return {src:ii.thumburl,file:ii.descriptionurl,label:'Character cosplay reference (not screen version)'};
+   }return null;
+  }catch{return null;}finally{clearTimeout(timer);}
+ }
  async function query(category,name,desc){
+  if(category==='marvel'){const character=await costume(name);if(character)return character;}
   const spec=info(category,name,desc);if(!spec)return null;
   const url=new URL('https://en.wikipedia.org/w/api.php');url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',titles:[...new Set(spec.titles)].join('|'),prop:'pageimages|pageprops',piprop:'thumbnail|name',pithumbsize:'560',pilicense:'free'});
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);let data;try{const res=await fetch(url,{signal:controller.signal});if(!res.ok)return null;data=await res.json();}finally{clearTimeout(timer);}

@@ -30,3 +30,7 @@ Seeded, automatic alliances, temporary agreements, rivalry events, teammate shie
 ## v11: recognizable pools and suspenseful finales
 
 Curated all 35 built-in pools around mainstream hits, famous players, popular films and games, distinct vacation/property concepts, and explicit Marvel movie/TV versions. Smaller pools intentionally prioritize familiarity; the host may need to reduce picks or switch to a larger category. Every auction has an original visual item card, with free Wikimedia reference photos when available (artist/performer or location references are labeled; actual screen stills and album art are not guaranteed). Marvel, sports tournaments, F1 and golf now use synchronized host-controlled chapter reveals; the result and updated series score are withheld from the public game state until the final reveal. No new Firebase rules or API keys.
+
+## v12: character-specific Marvel chronicle
+
+Every current screen-version Marvel character has a dedicated fantasy profile (106 entries), a power scale, narrative visual cue, and resilience description. Character roles affect the simulated result, and alliance/rescue/rivalry events are tied to the actual contest. Scene changes and alliances are limited to reduce repeated filler. The last decisive scene appears before the champion headline. Battle chapters show character reference visuals; free-licensed Wikimedia cosplay is preferred when matched, otherwise labeled performer photos or original visual cards appear. No AI API or new Firebase rules.
