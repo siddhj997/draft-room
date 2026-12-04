@@ -12,20 +12,25 @@ async function init(){
    if(!window.firebase)throw error('Firebase SDK did not load. Refresh this page.');
    if(!firebase.apps.length)firebase.initializeApp(config);
    const a=firebase.auth();
-   await a.setPersistence(firebase.auth.Auth.Persistence.NONE);
-   const result=await a.signInAnonymously();
-   uid=result.user.uid;db=firebase.database();
+   await a.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+   const previous=await new Promise((resolve,reject)=>{let off;off=a.onAuthStateChanged(u=>{resolve(u);queueMicrotask(()=>off?.());},reject);});
+   const user=previous||(await a.signInAnonymously()).user;
+   uid=user.uid;db=firebase.database();
    db.ref('.info/connected').on('value',s=>{online=s.val()===true;});
  })().catch(e=>{ready=null;throw explain(e);});
  return deadline(ready);
 }
 
+const STORE='draft-room-v7-session';
+function saved(){try{return JSON.parse(sessionStorage.getItem(STORE)||'null');}catch{return null;}}
+function store(value){try{sessionStorage.setItem(STORE,JSON.stringify(value));}catch{throw error('Room recovery requires browser session storage. Enable it and try again.');}}
+function forget(){try{sessionStorage.removeItem(STORE);}catch{}}
 function stateOf(raw,seat){const v=JSON.parse(raw);v.me=v.players.findIndex(p=>p.seat===seat);if(v.me<0)throw error('You are no longer in this room.',404);return v;}
 function listen(ctx,ref,event,fn){const handler=s=>{if(current===ctx)fn(s);};ref.on(event,handler,e=>{if(current===ctx)ctx.problem=explain(e);});ctx.unsub.push(()=>ref.off(event,handler));}
 function enqueue(ctx,fn){const result=ctx.queue.then(()=>{if(current!==ctx)throw error('Room closed.',404);return fn();});ctx.queue=result.catch(e=>{console.warn('Room update:',e.message);});return result;}
-async function publish(ctx,next,extra={}){await deadline(ctx.ref.update({state:JSON.stringify(E.view(next,0)),accepting:next.phase==='lobby'&&next.players.length<next.settings.playerCount,...extra}));ctx.room=next;}
+async function publish(ctx,next,extra={}){store({role:'host',code:ctx.code,uid,room:ctx.room,pending:next});await deadline(ctx.ref.update({state:JSON.stringify(E.view(next,0)),accepting:next.phase==='lobby'&&next.players.length<next.settings.playerCount,...extra}));ctx.room=next;store({role:'host',code:ctx.code,uid,room:next});}
 function copyRoom(r){return JSON.parse(JSON.stringify(r));}
-function close(){const c=current;current=null;if(!c)return;c.unsub.forEach(f=>f());if(c.room)E.rooms.delete(c.room.code);if(c.role==='host'){c.ref.remove().then(()=>c.ref.onDisconnect().cancel()).catch(()=>{});}else if(c.member){c.ref.child('departures/'+uid).set(true).catch(()=>{});}}
+function close(){forget();const c=current;current=null;if(!c)return;c.unsub.forEach(f=>f());if(c.room)E.rooms.delete(c.room.code);if(c.role==='host'){c.ref.remove().then(()=>c.ref.onDisconnect().cancel()).catch(()=>{});}else if(c.member){c.ref.child('departures/'+uid).set(true).catch(()=>{});}}
 function context(role,code){const ctx={role,code,ref:db.ref('draftRoomsV5/'+code),unsub:[],queue:Promise.resolve(),problem:null,members:new Map(),lastRequests:new Map()};current=ctx;return ctx;}
 function waitValue(ctx,ref,predicate,ms=25000){return new Promise((resolve,reject)=>{let done=false,t;const finish=(e,v)=>{if(done)return;done=true;clearTimeout(t);ref.off('value',handler);e?reject(e):resolve(v);};const handler=s=>{if(current!==ctx)return finish(error('Room closed.',404));const v=s.val();try{if(predicate(v))finish(null,v);}catch(e){finish(e);}};t=setTimeout(()=>finish(error('Host did not respond. Keep the host tab open and check room capacity.')),ms);ref.on('value',handler,e=>finish(explain(e)));});}
 async function removeMember(ctx,seat){
@@ -68,6 +73,7 @@ function attachHost(ctx){
    }).catch(()=>{});
  });
 }
+async function resume(){const info=saved();if(!info)return null;await init();if(info.uid!==uid){forget();throw error('Your browser session changed. Join a fresh room.',404);}const ctx=context(info.role,info.code);try{if(info.role==='host'){const remote=(await deadline(ctx.ref.once('value'))).val();if(!remote||remote.hostUid!==uid||remote.expires<=Date.now())throw error('Room expired or closed.',404);const state=JSON.parse(remote.state),same=r=>r&&r.version===state.version&&r.commitment===state.commitment;const room=same(info.pending)?info.pending:same(info.room)?info.room:null;if(!room)throw error('Saved host state does not match the room. Start a new room.',409);ctx.room=room;E.rooms.set(room.code,room);for(const [key,m] of Object.entries(remote.members||{}))if(m.status==='accepted'&&room.players.some(p=>p.seat===m.seat))ctx.members.set(key,m.seat);for(const [key,r] of Object.entries(remote.replies||{}))if(r.id)ctx.lastRequests.set(key,r.id);store({role:'host',code:ctx.code,uid,room});attachHost(ctx);return {token:room.players[0].token,state:E.view(room,0)};}const member=await waitValue(ctx,ctx.ref.child('members/'+uid),v=>v?.status==='accepted'||v?.status==='rejected',8000);if(member.status!=='accepted')throw error(member.reason||'You are no longer in the room.',404);ctx.member=member.seat;const raw=(await deadline(ctx.ref.child('state').once('value'))).val();if(!raw)throw error('Room closed.',404);ctx.state=stateOf(raw,ctx.member);listen(ctx,ctx.ref.child('state'),'value',s=>{try{ctx.state=stateOf(s.val(),ctx.member);}catch{ctx.problem=error('Room closed or you were removed.',404);}});listen(ctx,ctx.ref.child('members/'+uid),'value',s=>{if(s.val()?.status!=='accepted')ctx.problem=error('You are no longer in this room.',404);});return {token:uid,state:ctx.state};}catch(e){ctx.unsub.forEach(f=>f());current=null;if([403,404,409].includes(explain(e).status))forget();throw explain(e);}}
 async function api(endpoint,b){
  if(endpoint==='categories')return E.categories();
  try{
@@ -77,13 +83,14 @@ async function api(endpoint,b){
        const room=await E.create(b),ctx=context('host',room.code);ctx.room=room;
        try{
          await deadline(ctx.ref.set({hostUid:uid,expires:Date.now()+21600000,accepting:true,state:JSON.stringify(E.view(room,0))}));
-         await deadline(ctx.ref.onDisconnect().remove());
+         store({role:'host',code:ctx.code,uid,room});
          attachHost(ctx);return {token:room.players[0].token,state:E.view(room,0)};
-       }catch(e){current=null;E.rooms.delete(room.code);throw e;}
+       }catch(e){current=null;E.rooms.delete(room.code);forget();throw e;}
      }
      const code=E.clean(b.code).toUpperCase(),name=E.clean(b.name);
      if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)||!name)throw error('Enter a valid room code and display name.',400);
      const ctx=context('guest',code);
+     store({role:'guest',code,uid});
      try{await deadline(ctx.ref.child('joins/'+uid).set({name}));}
      catch(e){close();if(String(e.code||e.message).toLowerCase().includes('permission'))throw error('Room not found, closed, full, or the new Firebase rules are not published.',403);throw e;}
      try{
@@ -118,5 +125,5 @@ async function api(endpoint,b){
    throw error('Unknown action.',400);
  }catch(e){throw explain(e);}
 }
-return {api,close};
+return {api,close,resume,hasSaved:()=>!!saved(),forget};
 })();

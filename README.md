@@ -12,3 +12,7 @@ The Pages edition includes 25 built-in categories: the original six, 18 addition
 
 ## Multiplayer update
 Publish the full firebase-rules.json in Realtime Database Rules. Existing V3 rules are retained; new rooms use V5. Host selects 2–12 players, 1–10 picks each, 1–1000 fictional credits. Completed drafts exclude previously used items in the same room/category. Exhausted pools require a different category or a new room. Ratings are subjective, with approximate generated scores for expanded pools. No live sports data.
+
+## v7: replay and recovery
+
+Automatic pool recycling uses every remaining unseen item before the next shuffled cycle; no duplicates within a draft. Reconnect by refreshing the same tab (host deck stays in session storage; anonymous auth persists for the tab). Rooms expire after six hours and are deleted when the host explicitly leaves. Closing the host tab or clearing browser data can make recovery impossible. Images are optional free Wikimedia Commons reference photos (artist portraits for music), with source/license links; not every item has a matching image. Draft awards and spending statistics do not alter judging. No database rule changes are required beyond the v6 rules.
