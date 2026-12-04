@@ -13,3 +13,7 @@ Both browsers must stay open. No account is needed to play. GitHub Pages hosts t
 The original server version remains available: `npm start` or `npm test` (Node.js 20+). It can also be hosted independently. That version keeps the built-in scores server-side, unlike the Pages edition.
 
 Rules: each player has 20 credits, ten items are revealed one at a time, high bid wins, both passing with no bid triggers a random coin flip, remaining picks go free to the other player once a roster reaches five. All five ratings are weighted equally. Six built-in categories and custom categories are supported.
+
+## Connection troubleshooting
+
+If room negotiation fails, both players should refresh the deployed site and create a new room. The browser now tries direct connectivity and the published PeerJS TURN relay, then retries using relay-only ICE. The free relay is not guaranteed to be available, and TCP support depends on the relay server. Try a permitted different network or another current browser. For a reliable connection independent of WebRTC, use the original Node server with an HTTPS host. No private TURN credentials are included in this repository.
