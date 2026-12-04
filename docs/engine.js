@@ -56,42 +56,76 @@ function action(r,i,b){
 }
 
 function simulateBattle(r){
- const kinds=window.DraftMarvelKinds||{};
- // Deterministic from committed shuffled deck and rosters; subjective game stats.
- let seed=parseInt(r.commitment.slice(0,8),16)>>>0;
- function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+ // Fantasy arena contest. All abilities and events are abstract game modifiers.
+ const kinds=window.DraftMarvelKinds||{},seed0=parseInt(r.commitment.slice(0,8),16)>>>0;
+ let seed=seed0;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
  const teams=r.players.map((p,i)=>p.roster.map(o=>{
   const [name,desc,power,versatility,durability,strategy,teamwork]=r.deck[o.index];
-  return {name,side:i,kind:kinds[name]||'physical',power,versatility,durability,strategy,teamwork,stamina:Math.round(45+durability*.85),eliminations:0};
+  return {name,side:i,kind:kinds[name]||'physical',power,versatility,durability,strategy,teamwork,energy:Math.round(45+durability*.85),eliminations:0,uses:0,rescued:false};
  }));
- const alive=t=>t.filter(x=>x.stamina>0);
- const advantage={magic:'cosmic',cosmic:'energy',energy:'physical',physical:'tech',tech:'psychic',psychic:'magic'};
- const strength=teams.map(t=>sum(t.map(x=>x.power*.32+x.versatility*.24+x.durability*.18+x.strategy*.14+x.teamwork*.12))/t.length+Math.min(3,new Set(t.map(x=>x.kind)).size*.6));
- const order=teams.map((_,i)=>i).sort((a,b)=>strength[b]-strength[a]||Math.max(...teams[b].map(x=>x.power))-Math.max(...teams[a].map(x=>x.power))||teams[a].map(x=>x.name).sort().join('|').localeCompare(teams[b].map(x=>x.name).sort().join('|')));
- const events=[],out=[];let turn=0,cursor=Math.floor(rand()*teams.length);
- while(teams.filter(t=>alive(t).length).length>1&&turn<3000){
-   const weakest=order.slice().reverse().find(i=>alive(teams[i]).length);
-   let side=cursor++%teams.length;while(!alive(teams[side]).length||side===weakest&&!teams.some((t,i)=>i!==side&&alive(t).length>1))side=cursor++%teams.length;
-   const a=alive(teams[side]),b=teams.flatMap((t,i)=>i===side||i!==weakest&&alive(t).length<=1?[]:alive(t));
-   const pick=(list,weight)=>{let n=rand()*list.reduce((s,x)=>s+weight(x),0);for(const x of list){n-=weight(x);if(n<0)return x;}return list[list.length-1];};
-   const attacker=pick(a,x=>x.power+x.strategy),defender=pick(b,x=>110-x.durability+20);
-   const synergy=a.reduce((s,x)=>s+x.teamwork,0)/a.length;
-   const edge=advantage[attacker.kind]===defender.kind?1.18:1;
-   const force=(attacker.power*.55+attacker.versatility*.25+attacker.strategy*.2)*(0.62+rand()*.32)*edge*(.88+synergy/500);
-   const pressure=Math.max(9,Math.round(force-defender.durability*.43));
-   defender.stamina=Math.max(0,defender.stamina-pressure);turn++;
-   if(!defender.stamina){
-     attacker.eliminations++;
-     const verb={magic:'contains',cosmic:'overwhelms',psychic:'outmatches',energy:'overpowers',physical:'outlasts',tech:'outmaneuvers'}[attacker.kind]||'defeats';
-     events.push({turn,actor:attacker.name,target:defender.name,side:attacker.side,targetSide:defender.side,text:attacker.name+' '+verb+' '+defender.name+'; '+defender.name+' is eliminated.'});if(!alive(teams[defender.side]).length)out.push(defender.side);
-   }
+ const sumv=a=>a.reduce((s,x)=>s+x,0),avg=a=>sumv(a)/Math.max(1,a.length),alive=t=>t.filter(x=>x.energy>0);
+ const active=()=>teams.map((t,i)=>alive(t).length?i:-1).filter(i=>i>=0),strength=teams.map(t=>avg(t.map(x=>x.power*.32+x.versatility*.24+x.durability*.18+x.strategy*.14+x.teamwork*.12))+Math.min(3,new Set(t.map(x=>x.kind)).size*.6));
+ const sideName=i=>r.players[i].name,events=[],out=[],alliances=[],pairs=new Map(),rescueCount=teams.map(()=>0);
+ const counters={magic:'cosmic',cosmic:'energy',energy:'physical',physical:'tech',tech:'psychic',psychic:'magic'};
+ const arenas=[{name:'Mirror Dimension',kind:'magic'},{name:'Cosmic Convergence',kind:'cosmic'},{name:'Wakandan Hologram Arena',kind:'tech'},{name:'Astral Plane',kind:'psychic'},{name:'Storm Nexus',kind:'energy'},{name:'Grandmaster’s Arena',kind:'physical'}];
+ const rivals=[['thor','loki'],['professor x','magneto'],['iron man','ultron'],['doctor strange','scarlet witch'],['spider-man','green goblin'],['wolverine','sabretooth'],['thanos','drax'],['captain america','red skull']];
+ let turn=0,arena=arenas[Math.floor(rand()*arenas.length)],cursor=Math.floor(rand()*teams.length);
+ const log=(type,text,extra={})=>events.push({turn,type,text,...extra});
+ const weighted=(list,weight)=>{let n=rand()*sumv(list.map(weight));for(const x of list){n-=weight(x);if(n<0)return x;}return list.at(-1);};
+ const key=(a,b)=>[a,b].sort((x,y)=>x-y).join(':');
+ const rivalry=(a,b)=>rivals.some(([x,y])=>(a.name.toLowerCase().includes(x)&&b.name.toLowerCase().includes(y))||(a.name.toLowerCase().includes(y)&&b.name.toLowerCase().includes(x)));
+ const partner=i=>alliances.find(z=>z.active&&(z.a===i||z.b===i));
+ const threat=i=>sumv(alive(teams[i]).map(x=>x.energy*(.5+x.power/200)));
+ function dissolve(z,reason){if(!z.active)return;z.active=false;log('alliance-end',sideName(z.a)+' and '+sideName(z.b)+' end their temporary alliance. '+reason,{side:z.a,targetSide:z.b});}
+ function refreshAlliance(){
+  const live=active();
+  for(const z of alliances.filter(x=>x.active)){
+   if(!live.includes(z.a)||!live.includes(z.b)||!live.includes(z.target)||live.length<3)dissolve(z,'The arena has changed.');
+   else if(turn>=z.until)dissolve(z,'Their agreement expires.');
+   else if(turn-z.start>=4&&rand()<.035)dissolve(z,'One team breaks away to pursue its own victory.');
+  }
+  if(live.length<3||alliances.some(z=>z.active))return;
+  const target=[...live].sort((a,b)=>threat(b)-threat(a))[0],others=live.filter(i=>i!==target&&!partner(i));
+  if(others.length<2)return;
+  const [a,b]=others.sort((x,y)=>threat(y)-threat(x));
+  const chemistry=avg([...alive(teams[a]),...alive(teams[b])].map(x=>x.teamwork)),rival=alive(teams[a]).some(x=>alive(teams[b]).some(y=>rivalry(x,y)));
+  const gap=threat(target)/Math.max(1,(threat(a)+threat(b))/2),chance=Math.min(.9,.22+Math.max(0,gap-1)*.35+chemistry*.003-(rival?.28:0));
+  if((turn===0&&gap>1.18)||rand()<chance){const z={a,b,target,start:turn,until:turn+8+Math.floor(rand()*12),active:true};alliances.push(z);log('alliance',sideName(a)+' and '+sideName(b)+' form a temporary alliance against '+sideName(target)+'.',{side:a,targetSide:target,ally:b});}
  }
- const survivors=teams.map(t=>alive(t).map(x=>x.name));
- const remaining=teams.map(t=>alive(t).reduce((s,x)=>s+x.stamina,0));
- const ranking=order.slice();
- const winner=ranking[0]??null;
- const mvp=teams.flat().sort((a,b)=>b.eliminations-a.eliminations||b.stamina-a.stamina||b.power-a.power)[0];
- return {winner,ranking,teamStrength:strength.map(x=>Math.round(x*100)/100),events,survivors,mvp:mvp.name,mvpSide:mvp.side,turns:turn,eliminations:teams.map(t=>t.map(x=>({name:x.name,count:x.eliminations}))),teamEliminations:teams.map(t=>sum(t.map(x=>x.eliminations)))};
+ log('arena','The opening arena is '+arena.name+'. '+arena.kind+' abilities receive a small bonus.');
+ refreshAlliance();
+ // Each turn changes fictional energy counters; the winner is not predetermined.
+ while(active().length>1&&turn<3000){
+  if(turn>0&&turn%12===0){arena=arenas[(arenas.indexOf(arena)+1+Math.floor(rand()*(arenas.length-1)))%arenas.length];log('arena','The arena shifts to '+arena.name+'. '+arena.kind+' abilities receive a small bonus.');}
+  if(turn>0&&turn%4===0)refreshAlliance();
+  const live=active();let side=cursor++%teams.length;while(!live.includes(side))side=cursor++%teams.length;
+  const own=alive(teams[side]),z=partner(side),ally=z?(z.a===side?z.b:z.a):-1;
+  let opponents=live.filter(i=>i!==side&&i!==ally);
+  if(!opponents.length){if(z)dissolve(z,'Only the allied teams remain.');opponents=live.filter(i=>i!==side);}
+  const targetSide=z?.active&&opponents.includes(z.target)?z.target:weighted(opponents,i=>Math.max(1,threat(i)));
+  const other=alive(teams[targetSide]);
+  const actor=weighted(own,x=>Math.max(1,x.power+x.strategy-x.uses*2)),target=weighted(other,x=>Math.max(1,x.power+(x.energy<45?15:0)));
+  turn++;actor.uses++;
+  const edge=counters[actor.kind]===target.kind?1.12:1,arenaBoost=actor.kind===arena.kind?1.12:1;
+  const synergy=1+avg(own.map(x=>x.teamwork))/500+Math.min(.07,new Set(own.map(x=>x.kind)).size*.018);
+  const fatigue=Math.max(.73,1-actor.uses*.015),coordination=z?.active&&z.target===targetSide?1.15:1;
+  const points=Math.max(8,Math.round((actor.power*.55+actor.versatility*.25+actor.strategy*.2)*(.73+rand()*.24)*edge*arenaBoost*synergy*fatigue*coordination-target.durability*.43));
+  if(rivalry(actor,target)&&!pairs.has(key(actor.name,target.name))){pairs.set(key(actor.name,target.name),true);log('rivalry',actor.name+' and '+target.name+' renew their rivalry in the arena.',{side,targetSide});}
+  if(z?.active&&z.target===targetSide&&turn%5===0)log('teamwork',sideName(side)+' and '+sideName(ally)+' combine their fictional abilities against '+sideName(targetSide)+'.',{side,targetSide,ally});
+  if(points>=target.energy){
+   const helpers=other.filter(x=>x!==target&&!x.rescued&&x.teamwork>=70);
+   const helper=helpers.sort((a,b)=>b.teamwork-a.teamwork)[0];
+   if(helper&&rand()<helper.teamwork*.0025){helper.rescued=true;target.energy=12;rescueCount[targetSide]++;log('rescue',helper.name+' provides a last-second shield for '+target.name+', keeping them in the contest.',{side:targetSide,targetSide});continue;}
+   target.energy=0;actor.eliminations++;
+   const phrase={magic:'wins a magical contest against',cosmic:'overcomes',psychic:'outmatches',energy:'outperforms',physical:'outlasts',tech:'outmaneuvers'}[actor.kind]||'outmatches';
+   log('elimination',actor.name+' '+phrase+' '+target.name+'; '+target.name+' is eliminated from the arena.',{actor:actor.name,target:target.name,side,targetSide});
+   if(!alive(teams[targetSide]).length){out.push(targetSide);log('team-out',sideName(targetSide)+' is out of the contest.',{side:targetSide});for(const z of alliances.filter(x=>x.active&&(x.a===targetSide||x.b===targetSide||x.target===targetSide)))dissolve(z,'The arena has changed.');}
+  }else target.energy-=points;
+ }
+ const survivors=teams.map(t=>alive(t).map(x=>x.name)),remaining=active().sort((a,b)=>threat(b)-threat(a)||strength[b]-strength[a]||a-b),ranking=remaining.concat(out.slice().reverse()),winner=ranking[0]??null;
+ const mvp=teams.flat().sort((a,b)=>b.eliminations-a.eliminations||b.energy-a.energy||b.power-a.power)[0];
+ log('result',sideName(winner)+' wins the multiverse contest.');
+ return {winner,ranking,teamStrength:strength.map(x=>Math.round(x*100)/100),events,survivors,mvp:mvp.name,mvpSide:mvp.side,turns:turn,eliminations:teams.map(t=>t.map(x=>({name:x.name,count:x.eliminations}))),teamEliminations:teams.map(t=>sumv(t.map(x=>x.eliminations))),allianceCount:alliances.length,rescueCount,arenaCount:events.filter(x=>x.type==='arena').length};
 }
 function finish(r){
  const id=r.categoryId==='custom'?'custom:'+itemKey(r.category):r.categoryId;const prior=new Set(r.used[id]||[]),picked=r.deck.map(x=>itemKey(x[0]));r.used[id]=r.recycled?picked.filter(x=>prior.has(x)):[...new Set([...prior,...picked])];
