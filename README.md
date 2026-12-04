@@ -26,3 +26,7 @@ No-upsets policy: tournament winners and final placements are fixed by role-adju
 ## v10: dynamic Marvel finale
 
 Seeded, automatic alliances, temporary agreements, rivalry events, teammate shields, rotating fantasy arenas, ability modifiers and fatigue influence the fictional energy-counter contest. Alliances dissolve when their shared opponent is eliminated, when their duration expires or when a team breaks away. No player can control the finale. Initial team strength is informational, not a predetermined ranking. Sports and collection finales remain unchanged. No new Firebase rules or paid services.
+
+## v11: recognizable pools and suspenseful finales
+
+Curated all 35 built-in pools around mainstream hits, famous players, popular films and games, distinct vacation/property concepts, and explicit Marvel movie/TV versions. Smaller pools intentionally prioritize familiarity; the host may need to reduce picks or switch to a larger category. Every auction has an original visual item card, with free Wikimedia reference photos when available (artist/performer or location references are labeled; actual screen stills and album art are not guaranteed). Marvel, sports tournaments, F1 and golf now use synchronized host-controlled chapter reveals; the result and updated series score are withheld from the public game state until the final reveal. No new Firebase rules or API keys.

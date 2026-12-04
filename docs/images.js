@@ -1,28 +1,47 @@
 'use strict';
 window.DraftImages=(()=>{
- const cache=new Map();
- const normalize=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
- async function query(category,name){
-  // Music: use a free artist portrait, not unlicensed album art. No arbitrary search results.
-  let title=name,artist=false;
-  if(category.startsWith('music')&&name.includes(' — ')){title=name.split(' — ').slice(1).join(' — ').split(/ feat\.| featuring /i)[0];artist=true;}
-  if(['custom','properties','activities','marvel'].includes(category))return null;
-  const url=new URL('https://en.wikipedia.org/w/api.php');
-  url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',titles:title,prop:'pageimages|info|pageprops',inprop:'url',piprop:'thumbnail|name',pithumbsize:'480',pilicense:'free'});
-  const response=await fetch(url,{signal:AbortSignal.timeout(6000)});if(!response.ok)return null;
-  const data=await response.json(),p=data.query?.pages?.[0];if(!p||p.missing||p.pageprops?.disambiguation!==undefined||!p.thumbnail?.source||!p.pageimage)return null;
-  const actual=p.title.replace(/\s*\([^)]*\)$/,'');if(normalize(actual)!==normalize(title.replace(/\s*\([^)]*\)$/,'')))return null;
-  const file='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.pageimage.replace(/ /g,'_'));
-  if(!p.thumbnail.source.startsWith('https://upload.wikimedia.org/wikipedia/commons/'))return null;
-  return {src:p.thumbnail.source,file,label:artist?'Artist photo':'Reference photo'};
+ const cache=new Map(),norm=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ const actors={
+ 'Infinity Ultron':'Ross Marquand','Strange Supreme':'Benedict Cumberbatch','Dormammu':'Benedict Cumberbatch','The Watcher':'Jeffrey Wright','Loki — God of Stories':'Tom Hiddleston','Thanos — six Stones':'Josh Brolin','Thanos — no Stones':'Josh Brolin','Dark Phoenix':'Sophie Turner','Hela':'Cate Blanchett','Magneto':'Michael Fassbender','Professor X':'Cedric Smith','Cassandra Nova':'Emma Corrin','Apocalypse':'Oscar Isaac','Silver Surfer':'Doug Jones','Ghost Rider':'Nicolas Cage','The Spot':'Jason Schwartzman','Deadpool':'Ryan Reynolds','Wolverine':'Hugh Jackman','Wolverine — Deadpool & Wolverine':'Hugh Jackman','Storm':'Alison Sealy-Smith','Captain Marvel':'Brie Larson','Captain Marvel — Endgame':'Brie Larson','Ego':'Kurt Russell','Nightcrawler':'Alan Cumming','Spider-Man 2099':'Oscar Isaac','Scarlet Witch':'Elizabeth Olsen','Thor':'Chris Hemsworth','Thor — Ragnarok':'Chris Hemsworth','Hulk':'Mark Ruffalo','Hulk — Avengers':'Mark Ruffalo','Iron Man':'Robert Downey Jr.','Iron Man — Hulkbuster':'Robert Downey Jr.','Doctor Strange':'Benedict Cumberbatch','Vision':'Paul Bettany','White Vision':'Paul Bettany','Shang-Chi':'Simu Liu','Spider-Man':'Tom Holland','Spider-Man — Tobey Maguire':'Tobey Maguire','Spider-Man — Andrew Garfield':'Andrew Garfield','Spider-Man — Iron Spider':'Tom Holland','Captain America':'Chris Evans','Captain America — Mjolnir':'Chris Evans','Black Panther':'Chadwick Boseman','Black Panther — Shuri':'Letitia Wright','Ant-Man':'Paul Rudd','Kang':'Jonathan Majors','Quicksilver':'Evan Peters','Mystique':'Jennifer Lawrence','Rogue':'Lenore Zann','Gambit':'A. J. LoCascio','Cyclops':'Ray Chase','Beast':'George Buza','Iceman':'Shawn Ashmore','Juggernaut':'Ryan Reynolds','Colossus':'Stefan Kapičić','Cable':'Josh Brolin','Domino':'Zazie Beetz','Venom':'Tom Hardy','Carnage':'Woody Harrelson','Green Goblin':'Willem Dafoe','Doctor Octopus':'Alfred Molina','Electro':'Jamie Foxx','Sandman':'Thomas Haden Church','Lizard':'Rhys Ifans','Miles Morales':'Shameik Moore','Spider-Gwen':'Hailee Steinfeld','Moon Knight':'Oscar Isaac','Khonshu':'F. Murray Abraham','Agatha Harkness':'Kathryn Hahn','Wong':'Benedict Wong','Ancient One':'Tilda Swinton','Surtur':'Clancy Brown','Odin':'Anthony Hopkins','Gorr':'Christian Bale','Captain Carter':'Hayley Atwell','Arishem':'David Kaye','Ikaris':'Richard Madden','Daredevil':'Charlie Cox','Kingpin':'Vincent D’Onofrio','Blade':'Wesley Snipes','Fantastic Four — Mister Fantastic':'Ioan Gruffudd','Invisible Woman':'Jessica Alba','Human Torch':'Chris Evans','The Thing':'Michael Chiklis','Doctor Doom':'Julian McMahon','Drax':'Dave Bautista','Gamora':'Zoe Saldaña','Groot':'Vin Diesel','Valkyrie':'Tessa Thompson','Winter Soldier':'Sebastian Stan','Black Widow':'Scarlett Johansson','Hawkeye':'Jeremy Renner','Kate Bishop':'Hailee Steinfeld','Yelena Belova':'Florence Pugh','Red Guardian':'David Harbour','Abomination':'Tim Roth','She-Hulk':'Tatiana Maslany','Red Hulk':'Harrison Ford','X-23':'Dafne Keen','Spider-Man Noir':'Nicolas Cage','Spider-Punk':'Daniel Kaluuya','Peter B. Parker':'Jake Johnson','Namor':'Tenoch Huerta','Okoye':'Danai Gurira','Red Skull':'Hugo Weaving','Star-Lord':'Chris Pratt','Nebula':'Karen Gillan','Rocket Raccoon':'Bradley Cooper','Yondu':'Michael Rooker','He Who Remains':'Jonathan Majors','Wasp':'Evangeline Lilly','War Machine':'Don Cheadle','Falcon':'Anthony Mackie','Prowler':'Mahershala Ali','Vulture':'Michael Keaton','Mysterio':'Jake Gyllenhaal','Shuri':'Letitia Wright','Killmonger':'Michael B. Jordan','Ultron':'James Spader','Jane Foster — Mighty Thor':'Natalie Portman','Ms. Marvel':'Iman Vellani','Monica Rambeau':'Teyonah Parris','Wenwu':'Tony Leung Chiu-wai','Heimdall':'Idris Elba','Classic Loki':'Richard E. Grant','Sylvie':'Sophia Di Martino','America Chavez':'Xochitl Gomez','Mantis':'Pom Klementieff','Adam Warlock':'Will Poulter','Malekith':'Christopher Eccleston','Loki — Avengers':'Tom Hiddleston','Jean Grey':'Famke Janssen','Magneto — X-Men \u002797':'Matthew Waterson'};
+ const places=[
+ ['malibu','Malibu, California'],['manhattan|new york|central park|times square|broadway','New York City'],['swiss alps|swiss|alpine','Swiss Alps'],['kyoto|japanese zen','Kyoto'],['dubai','Dubai'],['lake como','Lake Como'],['bali','Bali'],['london|kensington','London'],['beverly hills|hollywood','Hollywood Hills'],['santorini|greek island','Santorini'],['paris|eiffel','Paris'],['singapore','Singapore'],['norwegian fjord','Geirangerfjord'],['hawaii|hawaiian','Hawaii'],['barcelona','Barcelona'],['vancouver','Vancouver'],['miami','Miami Beach'],['maldives','Maldives'],['aspen','Aspen, Colorado'],['hamptons','The Hamptons'],['tokyo','Tokyo'],['sydney','Sydney Harbour'],['las vegas|sphere','Las Vegas'],['french riviera','French Riviera'],['bora bora','Bora Bora'],['palm springs','Palm Springs, California'],['lake tahoe','Lake Tahoe'],['tuscany','Tuscany'],['san diego','San Diego'],['cape town','Cape Town'],['colorado','Colorado'],['disneyland','Disneyland'],['disney world|magic kingdom','Magic Kingdom'],['universal|nintendo world','Universal Studios Hollywood'],['harry potter','Warner Bros. Studio Tour London – The Making of Harry Potter'],['world cup','FIFA World Cup'],['super bowl','Super Bowl'],['nba|basketball','National Basketball Association'],['champions league','UEFA Champions League'],['monaco|formula 1','Monaco Grand Prix'],['wimbledon','Wimbledon Championships'],['olympic','Olympic Games'],['taylor swift','Taylor Swift'],['coachella','Coachella'],['venice|gondola','Venice'],['safari|wildlife','Safari'],['grand canyon','Grand Canyon'],['northern lights','Aurora'],['cherry blossom','Cherry blossom'],['yacht','Yacht'],['cruise','Cruise ship'],['movie theater','Movie theater'],['spa','Spa'],['chef|culinary|tasting menu','Fine dining'],['dessert','Dessert'],['pasta','Pasta'],['sushi','Sushi'],['chocolate','Chocolate'],['banff|lake louise','Lake Louise, Alberta'],['great barrier reef','Great Barrier Reef'],['louvre','Louvre'],['pyramid|egypt','Great Pyramid of Giza'],['colosseum','Colosseum'],['mosque','Sheikh Zayed Grand Mosque'],['aquarium','Monterey Bay Aquarium'],['zoo','San Diego Zoo'],['warner bros','Warner Bros. Studios, Burbank'],['escape room','Escape room'],['vr arcade','Virtual reality'],['observatory|stargazing','Observatory'],['museum','Museum'],['theme park','Amusement park'],['train','Luxury train'],['island|beach','Beach'],['concert|festival','Music festival'],['mountain|chalet','Chalet'],['hotel|resort','Resort']];
+ const sports={nba:'basketball',nba_modern:'basketball',wnba:'basketball',nfl:'American football',soccer:'footballer',mlb:'baseball',nhl:'ice hockey',tennis:'tennis',f1:'racing driver',golf:'golfer'};
+ const iconFor=(category,name)=>category.startsWith('music')?'♫':category==='marvel'?({cosmic:'✦',magic:'✧',energy:'ϟ',psychic:'◉',tech:'⬡',physical:'◆'}[window.DraftMarvelKinds?.[name]]||'✦'):({movies:'▣',games:'◈',properties:'⌂',destinations:'✈',activities:'★',nba:'🏀',nba_modern:'🏀',wnba:'🏀',nfl:'🏈',soccer:'⚽',mlb:'⚾',nhl:'🏒',tennis:'🎾',f1:'🏁',golf:'⛳'}[category]||'◆');
+ function info(category,name,desc){
+  if(category.startsWith('music')){let artist=name.split(' — ').slice(1).join(' — ').split(/ feat\.| featuring | & /i)[0];return artist?{titles:[artist,artist+' (singer)',artist+' (band)',artist+' (rapper)'],label:'Artist photo · '+artist}:null;}
+  if(category==='marvel'){const actor=actors[name],show=(desc||'').split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'');return actor?{titles:[actor,actor.replace('’',"'"),actor+' (actor)'],label:'Screen performer · '+actor}:show?{titles:[show,show+' (film)',show+' (TV series)'],label:'Screen adaptation reference · '+show}:null;}
+  if(category==='properties'||category==='activities'){const match=places.find(([pattern])=>new RegExp(pattern,'i').test(name));if(!match)return null;return {titles:[match[1]],label:(category==='properties'?'Location reference (imaginary property)':'Experience reference')+' · '+match[1]};}
+  if(category==='destinations'){const short=name.split(',')[0];return {titles:[name,short],label:'Destination reference'};}
+  if(category==='movies')return {titles:[name+' (film)',name,name+' (2010 film)'],label:'Film reference'};
+  if(category==='games')return {titles:[name+' (video game)',name],label:'Game reference'};
+  if(sports[category])return {titles:[name,name+' ('+sports[category]+')'],label:'Athlete reference'};
+  return null;
  }
- async function show(el,category,name){
-  if(!el)return;const key=category+'|'+name;
-  if(!cache.has(key))cache.set(key,query(category,name).catch(()=>null));
+ async function query(category,name,desc){
+  const spec=info(category,name,desc);if(!spec)return null;
+  const url=new URL('https://en.wikipedia.org/w/api.php');url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',titles:[...new Set(spec.titles)].join('|'),prop:'pageimages|pageprops',piprop:'thumbnail|name',pithumbsize:'560',pilicense:'free'});
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);let data;try{const res=await fetch(url,{signal:controller.signal});if(!res.ok)return null;data=await res.json();}finally{clearTimeout(timer);}
+  const pages=data.query?.pages||[];
+  const p=pages.find(p=>!p.missing&&p.pageprops?.disambiguation===undefined&&p.pageimage&&p.thumbnail?.source?.startsWith('https://upload.wikimedia.org/wikipedia/commons/')&&spec.titles.some(t=>norm(t.replace(/\s*\([^)]*\)$/,''))===norm(p.title.replace(/\s*\([^)]*\)$/,''))));
+  if(!p)return null;
+  return {src:p.thumbnail.source,file:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.pageimage.replace(/ /g,'_')),label:spec.label};
+ }
+ function fallback(el,category,name,desc,compact=false){
+  const card=document.createElement('div');card.className='art-card art-'+category.replace(/[^a-z0-9_-]/gi,'')+(compact?' compact':'');
+  const symbol=document.createElement('div');symbol.className='art-symbol';symbol.textContent=iconFor(category,name);
+  const t=document.createElement('div');t.className='art-name';t.textContent=compact?'':name;
+  const d=document.createElement('div');d.className='art-description';d.textContent=compact?'':(category==='marvel'?String(desc||'').split(' · ')[0]:category.startsWith('music')?'Iconic track':String(desc||'').split(' · ')[0]);
+  const label=document.createElement('div');label.className='art-credit';label.textContent=compact?'':'Original item card · reference photo when available';
+  card.append(symbol,t,d,label);el.replaceChildren(card);el.hidden=false;
+ }
+ async function show(el,category,name,desc='',compact=false){
+  if(!el)return;fallback(el,category,name,desc,compact);const key=category+'|'+name;
+  if(compact&&!cache.has(key))return;
+  if(!cache.has(key))cache.set(key,query(category,name,desc).catch(()=>null));
   const result=await cache.get(key);if(!el.isConnected||!result)return;
-  const img=document.createElement('img');img.alt=result.label+' — '+name;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{el.hidden=true;};img.src=result.src;
+  const img=document.createElement('img');img.alt=result.label+' — '+name;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{if(el.isConnected)fallback(el,category,name,desc,compact);};img.src=result.src;
   const link=document.createElement('a');link.href=result.file;link.target='_blank';link.rel='noopener noreferrer';link.textContent=result.label+' · Wikimedia Commons source / license';
-  el.replaceChildren(img,link);el.hidden=false;
+  if(compact){el.replaceChildren(img);}else el.replaceChildren(img,link);el.hidden=false;
  }
  return {show};
 })();
