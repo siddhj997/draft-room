@@ -12,8 +12,9 @@ async function init(){
    if(!window.firebase)throw error('Firebase SDK did not load. Refresh this page.');
    if(!firebase.apps.length)firebase.initializeApp(config);
    const a=firebase.auth();
-   await a.setPersistence(firebase.auth.Auth.Persistence.SESSION);
    const previous=await new Promise((resolve,reject)=>{let off;off=a.onAuthStateChanged(u=>{resolve(u);queueMicrotask(()=>off?.());},reject);});
+   await a.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+   const info=saved();if(info&&(!previous||previous.uid!==info.uid))throw error('The saved Firebase sign-in has not been restored. Try restoring again without closing this tab.',409);
    const user=previous||(await a.signInAnonymously()).user;
    uid=user.uid;db=firebase.database();
    db.ref('.info/connected').on('value',s=>{online=s.val()===true;});
@@ -25,8 +26,11 @@ const STORE='draft-room-v7-session';
 function saved(){try{return JSON.parse(sessionStorage.getItem(STORE)||'null');}catch{return null;}}
 function store(value){try{sessionStorage.setItem(STORE,JSON.stringify(value));}catch{throw error('Room recovery requires browser session storage. Enable it and try again.');}}
 function forget(){try{sessionStorage.removeItem(STORE);}catch{}}
+function read(ref){return deadline(typeof ref.get==='function'?ref.get():ref.once('value'));}
+function detach(ctx){ctx?.unsub.forEach(f=>f());if(current===ctx)current=null;}
+function watchGuest(ctx){listen(ctx,ctx.ref.child('state'),'value',s=>{const v=s.val();if(typeof v!=='string')return;try{ctx.state=stateOf(v,ctx.member);}catch(e){ctx.problem=e;}});listen(ctx,ctx.ref.child('members/'+uid),'value',s=>{const m=s.val();if(m?.status==='rejected')ctx.problem=error(m.reason||'You were removed from the room.',404);});}
 function stateOf(raw,seat){const v=JSON.parse(raw);v.me=v.players.findIndex(p=>p.seat===seat);if(v.me<0)throw error('You are no longer in this room.',404);return v;}
-function listen(ctx,ref,event,fn){const handler=s=>{if(current===ctx)fn(s);};ref.on(event,handler,e=>{if(current===ctx)ctx.problem=explain(e);});ctx.unsub.push(()=>ref.off(event,handler));}
+function listen(ctx,ref,event,fn){const handler=s=>{if(current===ctx)fn(s);};ref.on(event,handler,e=>{if(current===ctx)ctx.problem=Object.assign(explain(e),{status:503});});ctx.unsub.push(()=>ref.off(event,handler));}
 function enqueue(ctx,fn){const result=ctx.queue.then(()=>{if(current!==ctx)throw error('Room closed.',404);return fn();});ctx.queue=result.catch(e=>{console.warn('Room update:',e.message);});return result;}
 async function publish(ctx,next,extra={}){store({role:'host',code:ctx.code,uid,room:ctx.room,pending:next});await deadline(ctx.ref.update({state:JSON.stringify(E.view(next,0)),accepting:next.phase==='lobby'&&next.players.length<next.settings.playerCount,...extra}));ctx.room=next;store({role:'host',code:ctx.code,uid,room:next});}
 function copyRoom(r){return JSON.parse(JSON.stringify(r));}
@@ -73,7 +77,34 @@ function attachHost(ctx){
    }).catch(()=>{});
  });
 }
-async function resume(){const info=saved();if(!info)return null;await init();if(info.uid!==uid){forget();throw error('Your browser session changed. Join a fresh room.',404);}const ctx=context(info.role,info.code);try{if(info.role==='host'){const remote=(await deadline(ctx.ref.once('value'))).val();if(!remote||remote.hostUid!==uid||remote.expires<=Date.now())throw error('Room expired or closed.',404);const state=JSON.parse(remote.state),same=r=>r&&r.version===state.version&&r.commitment===state.commitment;const room=same(info.pending)?info.pending:same(info.room)?info.room:null;if(!room)throw error('Saved host state does not match the room. Start a new room.',409);ctx.room=room;E.rooms.set(room.code,room);for(const [key,m] of Object.entries(remote.members||{}))if(m.status==='accepted'&&room.players.some(p=>p.seat===m.seat))ctx.members.set(key,m.seat);for(const [key,r] of Object.entries(remote.replies||{}))if(r.id)ctx.lastRequests.set(key,r.id);store({role:'host',code:ctx.code,uid,room});attachHost(ctx);return {token:room.players[0].token,state:E.view(room,0)};}const member=await waitValue(ctx,ctx.ref.child('members/'+uid),v=>v?.status==='accepted'||v?.status==='rejected',8000);if(member.status!=='accepted')throw error(member.reason||'You are no longer in the room.',404);ctx.member=member.seat;const raw=(await deadline(ctx.ref.child('state').once('value'))).val();if(!raw)throw error('Room closed.',404);ctx.state=stateOf(raw,ctx.member);listen(ctx,ctx.ref.child('state'),'value',s=>{try{ctx.state=stateOf(s.val(),ctx.member);}catch{ctx.problem=error('Room closed or you were removed.',404);}});listen(ctx,ctx.ref.child('members/'+uid),'value',s=>{if(s.val()?.status!=='accepted')ctx.problem=error('You are no longer in this room.',404);});return {token:uid,state:ctx.state};}catch(e){ctx.unsub.forEach(f=>f());current=null;if([403,404,409].includes(explain(e).status))forget();throw explain(e);}}
+async function resume(){
+ const info=saved();if(!info)return null;
+ await init();if(info.uid!==uid)throw error('Saved sign-in does not match. Retry restoring the room.',409);
+ detach(current);const ctx=context(info.role,info.code);
+ try{
+  if(info.role==='host'){
+   const remote=(await read(ctx.ref)).val();
+   if(!remote||remote.hostUid!==uid||remote.expires<=Date.now())throw error('Room expired or was closed.',404);
+   const state=JSON.parse(remote.state),same=r=>r&&r.version===state.version&&r.commitment===state.commitment;
+   const room=same(info.pending)?info.pending:same(info.room)?info.room:null;
+   if(!room)throw error('Saved host state does not match the room. Do not start a new game until you have checked the room.',409);
+   ctx.room=room;E.rooms.set(room.code,room);
+   for(const [key,m] of Object.entries(remote.members||{}))if(m.status==='accepted'&&room.players.some(p=>p.seat===m.seat))ctx.members.set(key,m.seat);
+   for(const [key,r] of Object.entries(remote.replies||{}))if(r.id)ctx.lastRequests.set(key,r.id);
+   store({role:'host',code:ctx.code,uid,room});attachHost(ctx);
+   return {token:room.players[0].token,state:E.view(room,0)};
+  }
+  const member=(await read(ctx.ref.child('members/'+uid))).val();
+  if(member?.status==='rejected')throw error(member.reason||'You were removed from the room.',404);
+  if(member?.status!=='accepted')throw error('Waiting for the host to restore your seat. Retry restoring.',503);
+  ctx.member=member.seat;
+  const raw=(await read(ctx.ref.child('state'))).val();
+  if(typeof raw!=='string')throw error('Room state is not available yet. Retry restoring.',503);
+  ctx.state=stateOf(raw,ctx.member);watchGuest(ctx);
+  store({role:'guest',code:ctx.code,uid,seat:ctx.member});
+  return {token:uid,state:ctx.state};
+ }catch(e){detach(ctx);throw explain(e);}
+}
 async function api(endpoint,b){
  if(endpoint==='categories')return E.categories();
  try{
@@ -82,8 +113,8 @@ async function api(endpoint,b){
      if(endpoint==='create'){
        const room=await E.create(b),ctx=context('host',room.code);ctx.room=room;
        try{
-         await deadline(ctx.ref.set({hostUid:uid,expires:Date.now()+21600000,accepting:true,state:JSON.stringify(E.view(room,0))}));
          store({role:'host',code:ctx.code,uid,room});
+         await deadline(ctx.ref.set({hostUid:uid,expires:Date.now()+21600000,accepting:true,state:JSON.stringify(E.view(room,0))}));
          attachHost(ctx);return {token:room.players[0].token,state:E.view(room,0)};
        }catch(e){current=null;E.rooms.delete(room.code);forget();throw e;}
      }
@@ -99,8 +130,7 @@ async function api(endpoint,b){
        ctx.member=member.seat;
        const raw=await waitValue(ctx,ctx.ref.child('state'),v=>typeof v==='string'&&JSON.parse(v).players.some(p=>p.seat===ctx.member));
        ctx.state=stateOf(raw,ctx.member);
-       listen(ctx,ctx.ref.child('state'),'value',s=>{const v=s.val();if(v===null){ctx.problem=error('Host closed the room.',404);return;}try{ctx.state=stateOf(v,ctx.member);}catch(e){ctx.problem=e;}});
-       listen(ctx,ctx.ref.child('members/'+uid),'value',s=>{if(s.val()?.status!=='accepted')ctx.problem=error('You are no longer in this room.',404);});
+       store({role:'guest',code:ctx.code,uid,seat:ctx.member});watchGuest(ctx);
        return {token:uid,state:ctx.state};
      }catch(e){close();throw e;}
    }
@@ -125,5 +155,5 @@ async function api(endpoint,b){
    throw error('Unknown action.',400);
  }catch(e){throw explain(e);}
 }
-return {api,close,resume,hasSaved:()=>!!saved(),forget};
+return {api,close,resume,hasSaved:()=>!!saved(),savedCode:()=>saved()?.code||'',forget};
 })();
