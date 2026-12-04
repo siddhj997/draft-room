@@ -5,3 +5,5 @@
 .settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.settings-grid input{width:100%}.roster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.row.wrap{flex-wrap:wrap}@media(max-width:520px){.settings-grid{grid-template-columns:1fr 1fr}}
 
 .item-image[hidden]{display:none}.item-image{display:grid;justify-items:center;gap:6px;margin:8px auto}.item-image img{width:auto;max-width:100%;height:auto;max-height:240px;object-fit:contain;border-radius:10px}.item-image a{font-size:.72rem;color:var(--muted)}.award{border:1px solid #354557;border-radius:10px;padding:12px}.award h3{margin:6px 0}.award p{margin:0}
+
+.match{padding:12px 0;border-bottom:1px solid #354557}.match-score{color:#78e3b4;white-space:nowrap;font-size:1.3em}.finale-stage summary{cursor:pointer;font-weight:700}.finale-stage[open] summary{margin-bottom:12px}

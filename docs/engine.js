@@ -14,7 +14,7 @@ function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(
 function code(){let c;do{c=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(rooms.has(c));return c;}
 const itemKey=n=>n.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 async function create(b,used={}){
-  const cfg=settings(b);
+  const cfg=settings(b);cfg.finale=b.category==='marvel'?'battle':b.finale==='special'&&window.DraftFinales.title(b.category)?'special':'standard';
   if(rooms.size>=500)fail('Too many active rooms. Try again later.',503);
   const name=clean(b.name);if(!name)fail('Enter a player name.');
   let pool=Object.hasOwn(pools,b.category)?pools[b.category]:null;
@@ -44,7 +44,7 @@ function eligible(r){return r.players.map((p,i)=>p.roster.length<r.settings.pick
 function reveal(r){r.bidCount=0;r.bid=0;r.leader=null;r.passed=r.players.map(p=>p.roster.length>=r.settings.picks);const open=eligible(r);if(open.length===1)award(r,open[0],0,'Automatic allocation');else if(open.every(i=>r.players[i].budget===0))award(r,open[randomInt(open.length)],0,'No credits left · random allocation');else r.phase='auction';}
 function settle(r){const open=eligible(r);if(r.leader!==null){if(!open.some(i=>i!==r.leader&&!r.passed[i]&&r.players[i].budget>r.bid))award(r,r.leader,r.bid,'No remaining higher bids');}else if(open.every(i=>r.passed[i]))award(r,open[randomInt(open.length)],0,'Everyone passed · random allocation');}
 function score(r,p){const totals=r.criteria.map((_,k)=>sum(p.roster.map(o=>r.deck[o.index][k+2])));return {totals,score:sum(totals),items:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,scores:r.deck[o.index].slice(2),total:sum(r.deck[o.index].slice(2))}))};}
-function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price}))})),leader:r.leader,bid:r.bid,passed:r.passed,history:r.history, item:r.phase==='auction'||r.phase==='result'?{name:r.deck[r.round][0],description:r.deck[r.round][1]}:null};if(r.phase==='finished'){s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;}return s;}
+function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price}))})),leader:r.leader,bid:r.bid,passed:r.passed,history:r.history, item:r.phase==='auction'||r.phase==='result'?{name:r.deck[r.round][0],description:r.deck[r.round][1]}:null};if(r.phase==='finished'){s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;if(r.finale)s.finale=r.finale;}return s;}
 function action(r,i,b){
   if(b.action==='start'){if(i!==0||r.phase!=='lobby'||r.players.length!==r.settings.playerCount)fail('All configured players must join; only the host can start.');reveal(r);}
   else if(b.action==='next'){if(r.phase!=='result'||b.round!==r.round+1)fail('This round has already advanced.');if(r.round===r.deck.length-1){r.phase='finished';finish(r);}else{r.round++;reveal(r);}}
@@ -66,10 +66,13 @@ function simulateBattle(r){
  }));
  const alive=t=>t.filter(x=>x.stamina>0);
  const advantage={magic:'cosmic',cosmic:'energy',energy:'physical',physical:'tech',tech:'psychic',psychic:'magic'};
+ const strength=teams.map(t=>sum(t.map(x=>x.power*.32+x.versatility*.24+x.durability*.18+x.strategy*.14+x.teamwork*.12))/t.length+Math.min(3,new Set(t.map(x=>x.kind)).size*.6));
+ const order=teams.map((_,i)=>i).sort((a,b)=>strength[b]-strength[a]||Math.max(...teams[b].map(x=>x.power))-Math.max(...teams[a].map(x=>x.power))||teams[a].map(x=>x.name).sort().join('|').localeCompare(teams[b].map(x=>x.name).sort().join('|')));
  const events=[],out=[];let turn=0,cursor=Math.floor(rand()*teams.length);
  while(teams.filter(t=>alive(t).length).length>1&&turn<3000){
-   let side=cursor++%teams.length;while(!alive(teams[side]).length)side=cursor++%teams.length;
-   const a=alive(teams[side]),b=teams.flatMap((t,i)=>i===side?[]:alive(t));
+   const weakest=order.slice().reverse().find(i=>alive(teams[i]).length);
+   let side=cursor++%teams.length;while(!alive(teams[side]).length||side===weakest&&!teams.some((t,i)=>i!==side&&alive(t).length>1))side=cursor++%teams.length;
+   const a=alive(teams[side]),b=teams.flatMap((t,i)=>i===side||i!==weakest&&alive(t).length<=1?[]:alive(t));
    const pick=(list,weight)=>{let n=rand()*list.reduce((s,x)=>s+weight(x),0);for(const x of list){n-=weight(x);if(n<0)return x;}return list[list.length-1];};
    const attacker=pick(a,x=>x.power+x.strategy),defender=pick(b,x=>110-x.durability+20);
    const synergy=a.reduce((s,x)=>s+x.teamwork,0)/a.length;
@@ -85,23 +88,23 @@ function simulateBattle(r){
  }
  const survivors=teams.map(t=>alive(t).map(x=>x.name));
  const remaining=teams.map(t=>alive(t).reduce((s,x)=>s+x.stamina,0));
- const ranking=remaining.map((v,i)=>({i,v})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).map(x=>x.i).concat(out.slice().reverse());
+ const ranking=order.slice();
  const winner=ranking[0]??null;
  const mvp=teams.flat().sort((a,b)=>b.eliminations-a.eliminations||b.stamina-a.stamina||b.power-a.power)[0];
- return {winner,ranking,events,survivors,mvp:mvp.name,mvpSide:mvp.side,turns:turn};
+ return {winner,ranking,teamStrength:strength.map(x=>Math.round(x*100)/100),events,survivors,mvp:mvp.name,mvpSide:mvp.side,turns:turn,eliminations:teams.map(t=>t.map(x=>({name:x.name,count:x.eliminations}))),teamEliminations:teams.map(t=>sum(t.map(x=>x.eliminations)))};
 }
 function finish(r){
  const id=r.categoryId==='custom'?'custom:'+itemKey(r.category):r.categoryId;const prior=new Set(r.used[id]||[]),picked=r.deck.map(x=>itemKey(x[0]));r.used[id]=r.recycled?picked.filter(x=>prior.has(x)):[...new Set([...prior,...picked])];
- if(r.categoryId==='marvel')r.battle=simulateBattle(r);
+ if(r.categoryId==='marvel')r.battle=simulateBattle(r);else if(r.settings.finale==='special')r.finale=window.DraftFinales.run(r);
  const totals=r.players.map(p=>score(r,p).score);
  const max=Math.max(...totals),top=totals.map((v,i)=>v===max?i:-1).filter(i=>i>=0);
- const winner=r.battle?r.battle.winner:top.length===1?top[0]:null;
+ const winner=r.battle?r.battle.winner:r.finale?r.finale.winner:top.length===1?top[0]:null;
  if(winner===null)r.ties++;else r.series[winner]++;
 }
 async function rematch(r,b){
  if(r.phase!=='finished'&&r.phase!=='lobby')fail('Finish the current draft before changing category.');
  const cfg=settings({...r.settings,...b});if(cfg.playerCount<r.players.length)fail('Player count cannot be below the number already in the room. Remove a player first.');
- const next=await create({...b,...cfg,name:r.players[0].name},r.used);
+ const next=await create({...b,...cfg,finale:b.finale??r.settings.finale,name:r.players[0].name},r.used);
  rooms.delete(next.code);
  next.code=r.code;
  next.players=r.players.map(p=>({...p,budget:cfg.credits,roster:[]}));next.passed=next.players.map(()=>false);

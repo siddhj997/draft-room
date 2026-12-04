@@ -16,3 +16,9 @@ Publish the full firebase-rules.json in Realtime Database Rules. Existing V3 rul
 ## v7: replay and recovery
 
 Automatic pool recycling uses every remaining unseen item before the next shuffled cycle; no duplicates within a draft. Reconnect by refreshing the same tab (host deck stays in session storage; anonymous auth persists for the tab). Rooms expire after six hours and are deleted when the host explicitly leaves. Closing the host tab or clearing browser data can make recovery impossible. Images are optional free Wikimedia Commons reference photos (artist portraits for music), with source/license links; not every item has a matching image. Draft awards and spending statistics do not alter judging. No database rule changes are required beyond the v6 rules.
+
+## v9: optional category finales
+
+Host selects Standard or Specialized before each draft; Marvel always uses the fictional battle. Sports simulations use seeded event loops and subjective ratings, position balance where metadata is available, seeded tournament byes, and per-match score/stat reports. Collection contests use weighted scores and neutral fallback estimates. F1 and golf generate lap/hole results and team standings. No AI API or new Firebase rules are required. Results are illustrative, not official sports statistics.
+
+No-upsets policy: tournament winners and final placements are fixed by role-adjusted roster ratings, with deterministic roster-based tiebreaks. Seeded match events vary the score only. F1 and golf totals are fixed by skill; segment variations preserve totals. Collection judging is deterministic. Marvel placements follow weighted team ability/variety strength; event sequence may vary but cannot reverse placements. Equal collection/race scores are ties. No extra Firebase configuration.
