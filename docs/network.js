@@ -39,7 +39,7 @@ function attachHost(ctx){
      // Duplicate events cannot apply an action twice.
      if(ctx.lastRequest===req.id)return;
      let message=null;
-     try{E.action(next,1,{action:req.action,round:req.round,amount:req.amount});}catch(e){message=e.message;}
+     try{if(req.id.slice(0,8)!==next.commitment.slice(0,8))throw error('This request belongs to an earlier draft.',400);E.action(next,1,{action:req.action,round:req.round,amount:req.amount});}catch(e){message=e.message;}
      const result=message?ctx.room:next;
      await publish(ctx,result,{request:null,reply:{id:req.id,error:message||''}});
      ctx.lastRequest=req.id;
@@ -78,12 +78,12 @@ async function api(endpoint,b){
    if(ctx.role==='host'){
      if(b.token!==ctx.room.players[0].token)throw error('Invalid session.',403);
      if(endpoint==='state')return E.view(ctx.room,0);
-     if(endpoint==='action')return enqueue(ctx,async()=>{const next=copyRoom(ctx.room);E.action(next,0,b);await publish(ctx,next);return E.view(next,0);});
+     if(endpoint==='action')return enqueue(ctx,async()=>{let next=copyRoom(ctx.room);if(b.action==='rematch'){next=await E.rematch(next,b);await publish(ctx,next,{expires:Date.now()+21600000});}else{E.action(next,0,b);await publish(ctx,next);}return E.view(next,0);});
    }else{
      if(b.token!==uid)throw error('Invalid session.',403);
      if(endpoint==='state')return ctx.state;
      if(endpoint==='action'){
-       const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+       const id=ctx.state.commitment.slice(0,8)+Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
        await deadline(ctx.ref.child('request').set({id,action:b.action,round:b.round,amount:b.amount??0}));
        const reply=await waitValue(ctx,ctx.ref.child('reply'),v=>v?.id===id);
        if(reply.error)throw error(reply.error,400);
