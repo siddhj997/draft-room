@@ -29,3 +29,19 @@
 .mvp-image img{width:100%;max-height:155px;object-fit:cover;border-radius:10px}
 .mvp-image a{display:block;font-size:.72rem;color:var(--muted)}
 @media(max-width:520px){.roster-thumb,.roster-thumb img,.art-card.compact{width:48px;height:48px}.roster-thumb{flex-basis:48px}.battle-portrait img{height:130px}}
+
+/* v14 cinematic acts and explicit takedown credits */
+.finale-reveal .battle-event{padding:18px 16px;background:linear-gradient(155deg,#192b42,#101b29);border-radius:12px;margin:8px 0}
+.finale-reveal .battle-event h3{font-size:1.25rem;line-height:1.25}
+.finale-reveal .battle-event p{font-size:1.03rem;line-height:1.65}
+.event-showdown{border-left-color:var(--gold);background:linear-gradient(145deg,#353052,#1a2239)!important}
+.event-team-out{border-left-color:#8e9db3}
+.elimination-callout{margin-top:12px;padding:10px 13px;background:#112131;border:1px solid #4d687d;border-radius:9px;display:grid;gap:3px}
+.elimination-callout b{color:#ffca76}.elimination-callout span{color:var(--muted);font-size:.85rem}
+.battle-awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.battle-awards .award{display:grid;justify-items:center;text-align:center;gap:7px}.battle-awards .battle-portrait{width:100%}
+.battle-ledger{display:grid;gap:5px}.ledger-line{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ledger-num{color:var(--muted);width:24px;flex:none}.ledger-credit{display:grid;gap:3px;text-align:right;max-width:50%;font-size:.85rem}
+.battle-ledger-wrap{padding:12px;border:1px solid var(--line);border-radius:10px}
+@media(max-width:500px){.ledger-line{gap:5px}.ledger-credit{font-size:.72rem}.ledger-line .roster-thumb{width:38px;height:38px;flex-basis:38px}.ledger-line .roster-thumb img{width:38px;height:38px}}
+.act-summary{font-size:1.05rem;line-height:1.7;padding:10px 0;color:#d9e6f5;font-style:italic}
