@@ -8,56 +8,84 @@ window.DraftImages=(()=>{
  const sports={nba:'basketball',nba_modern:'basketball',wnba:'basketball',nfl:'American football',soccer:'footballer',mlb:'baseball',nhl:'ice hockey',tennis:'tennis',f1:'racing driver',golf:'golfer'};
  const iconFor=(category,name)=>category.startsWith('music')?'♫':category==='marvel'?({cosmic:'✦',magic:'✧',energy:'ϟ',psychic:'◉',tech:'⬡',physical:'◆'}[window.DraftMarvelKinds?.[name]]||'✦'):({movies:'▣',games:'◈',properties:'⌂',destinations:'✈',activities:'★',nba:'🏀',nba_modern:'🏀',wnba:'🏀',nfl:'🏈',soccer:'⚽',mlb:'⚾',nhl:'🏒',tennis:'🎾',f1:'🏁',golf:'⛳'}[category]||'◆');
  function info(category,name,desc){
-  if(category.startsWith('music')){let artist=name.split(' — ').slice(1).join(' — ').split(/ feat\.| featuring | & /i)[0];return artist?{titles:[artist,artist+' (singer)',artist+' (band)',artist+' (rapper)'],label:'Artist photo · '+artist}:null;}
+  if(category.startsWith('music')){let artist=name.split(' — ').slice(1).join(' — ').split(/ feat\.| featuring /i)[0];return artist?{titles:[artist,artist+' (singer)',artist+' (band)',artist+' (rapper)'],label:'Artist photo · '+artist}:null;}
   if(category==='marvel'){const actor=actors[name],show=(desc||'').split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'');return actor?{titles:[actor,actor.replace('’',"'"),actor+' (actor)'],label:'Screen performer · '+actor}:show?{titles:[show,show+' (film)',show+' (TV series)'],label:'Screen adaptation reference · '+show}:null;}
-  if(category==='properties'||category==='activities'){const match=places.find(([pattern])=>new RegExp(pattern,'i').test(name));if(!match)return null;return {titles:[match[1]],label:(category==='properties'?'Location reference (imaginary property)':'Experience reference')+' · '+match[1]};}
+  if(category==='properties'||category==='activities'){const match=places.find(([pattern])=>new RegExp(pattern,'i').test(name))||[['','Ancient monument'],['','Photography'],['','Overwater bungalow'],['','Fireworks'],['','Restaurant']][['Private Ancient Wonders Tour','Scenic Photography Tour','Luxury Overwater Bungalow Stay','Disney Fireworks Show','Rooftop Dinner with Skyline Views'].indexOf(name)];if(!match)return null;return {titles:[match[1]],label:(category==='properties'?'Location reference (imaginary property)':'Experience reference')+' · '+match[1]};}
   if(category==='destinations'){const short=name.split(',')[0];return {titles:[name,short],label:'Destination reference'};}
   if(category==='movies')return {titles:[name+' (film)',name,name+' (2010 film)'],label:'Film reference'};
   if(category==='games')return {titles:[name+' (video game)',name],label:'Game reference'};
   if(sports[category])return {titles:[name,name+' ('+sports[category]+')'],label:'Athlete reference'};
   return null;
  }
- async function costume(name){
-  const base=name.replace(/^Fantastic Four — /,'').split(' — ')[0];
-  // Free-licensed reference only. Never label cosplay as an official film still.
-  const q=base==='Spider-Man'?'Spider-Man':base==='The Watcher'?'Watcher Marvel':base==='The Thing'?'Thing Fantastic Four':base;
-  const url=new URL('https://commons.wikimedia.org/w/api.php');
-  url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrnamespace:'6',gsrsearch:'"'+q+'" cosplay Marvel',gsrlimit:'8',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'480'});
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3500);
-  try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)return null;const data=await response.json();
-   const token=norm(base.replace(/^The /,''));
-   for(const page of data.query?.pages||[]){const t=page.title||'',ii=page.imageinfo?.[0],license=ii?.extmetadata?.LicenseShortName?.value||'';
-    if(!norm(t).includes(token)||!/cosplay|costume|cosplayer|comic.con/i.test(t)||!ii?.thumburl?.startsWith('https://upload.wikimedia.org/wikipedia/commons/')||!/(CC BY|CC0|Public domain)/i.test(license))continue;
-    return {src:ii.thumburl,file:ii.descriptionurl,label:'Character cosplay reference (not screen version)'};
-   }return null;
-  }catch{return null;}finally{clearTimeout(timer);}
+ // The index contains links to existing public reference images, not copies.
+ const referenceKey=(category,name)=>(category.startsWith('music')?'music':category==='nba_modern'?'nba':category)+'|'+name;
+ const known=(category,name)=>(window.DraftImageReferences?.[referenceKey(category,name)]||[]);
+ const descFor=(category,name,desc)=>desc||window.DraftPools?.[category]?.items.find(x=>x[0]===name)?.[1]||'';
+ const pauseCache=new Map(),badURLs=new Map();
+ const tasks=[];let running=0;
+ function schedule(fn){return new Promise(resolve=>{tasks.push({fn,resolve});pump();});}
+ function pump(){while(running<5&&tasks.length){const {fn,resolve}=tasks.shift();running++;Promise.resolve().then(fn).catch(()=>[]).then(resolve).finally(()=>{running--;pump();});}}
+ async function json(url,ms=6500){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+  try{const r=await fetch(url,{signal:controller.signal});return r.ok?await r.json():null;}catch{return null;}finally{clearTimeout(timer);}
+ }
+ async function wiki(titles,label,kind=''){
+  const url=new URL('https://en.wikipedia.org/w/api.php');url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',titles:[...new Set(titles)].join('|'),prop:'pageimages|pageprops|pageterms',wbptterms:'description',piprop:'thumbnail|name',pithumbsize:'480',pilicense:['movies','games','song'].includes(kind)?'any':'free'});
+  const d=await json(url),pages=d?.query?.pages||[], redirects=d?.query?.redirects||[];
+  const candidates=[];
+  for(const title of titles){
+   const canonical=redirects.find(r=>norm(r.from)===norm(title))?.to||title;
+   const p=pages.find(p=>norm(p.title||'')===norm(canonical));
+   if(!p||p.missing||p.pageprops?.disambiguation!==undefined||!p.thumbnail?.source?.startsWith('https://upload.wikimedia.org/'))continue;
+   const detail=[p.title,...(p.terms?.description||[])].join(' ');
+   if(kind==='movies'&&!/film|movie|cinema/i.test(detail))continue;
+   if(kind==='games'&&!/video game|game series|computer game/i.test(detail))continue;
+   if(kind==='song'&&!/song|single|track/i.test(detail))continue;
+   if(kind==='athlete'&&!/player|athlete|racing|driver|golfer|footballer|tennis|basketball|baseball|hockey/i.test(detail))continue;
+   if(kind==='artist'&&!/singer|rapper|band|musician|group|artist|duo|producer|composer/i.test(detail))continue;
+   candidates.push({src:p.thumbnail.source,file:'https://en.wikipedia.org/wiki/'+encodeURIComponent(p.title.replace(/ /g,'_')),label});
+  }
+  return candidates;
  }
  async function query(category,name,desc){
-  if(category==='marvel'){const character=await costume(name);if(character)return character;}
-  const spec=info(category,name,desc);if(!spec)return null;
-  const url=new URL('https://en.wikipedia.org/w/api.php');url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',titles:[...new Set(spec.titles)].join('|'),prop:'pageimages|pageprops',piprop:'thumbnail|name',pithumbsize:'560',pilicense:'free'});
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);let data;try{const res=await fetch(url,{signal:controller.signal});if(!res.ok)return null;data=await res.json();}finally{clearTimeout(timer);}
-  const pages=data.query?.pages||[];
-  const p=pages.find(p=>!p.missing&&p.pageprops?.disambiguation===undefined&&p.pageimage&&p.thumbnail?.source?.startsWith('https://upload.wikimedia.org/wikipedia/commons/')&&spec.titles.some(t=>norm(t.replace(/\s*\([^)]*\)$/,''))===norm(p.title.replace(/\s*\([^)]*\)$/,''))));
-  if(!p)return null;
-  return {src:p.thumbnail.source,file:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.pageimage.replace(/ /g,'_')),label:spec.label};
+  const spec=category==='marvel'?{titles:[desc.split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'')+' (film)',desc.split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'')],label:'Screen adaptation reference (not character portrait)'}:info(category,name,desc);
+  if(!spec)return [];
+  const kind=category.startsWith('music')?'artist':sports[category]?'athlete':['movies','games'].includes(category)?category:'';
+  const candidates=await wiki(spec.titles,spec.label,kind);
+  // A real source can still be temporarily unavailable; retry failures on the next visit.
+  return candidates;
  }
  function fallback(el,category,name,desc,compact=false){
   const card=document.createElement('div');card.className='art-card art-'+category.replace(/[^a-z0-9_-]/gi,'')+(compact?' compact':'');
-  const symbol=document.createElement('div');symbol.className='art-symbol';symbol.textContent=iconFor(category,name);
+  let seed=0;for(const c of name)seed=(Math.imul(seed,31)+c.codePointAt(0))>>>0;
+  card.style.setProperty('--art-hue',seed%360);
+  const symbol=document.createElement('div');symbol.className='art-symbol';symbol.textContent=compact?name.split(/[\s—]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase():iconFor(category,name);
   const t=document.createElement('div');t.className='art-name';t.textContent=compact?'':name;
-  const d=document.createElement('div');d.className='art-description';d.textContent=compact?'':(category==='marvel'?String(desc||'').split(' · ')[0]:category.startsWith('music')?'Iconic track':String(desc||'').split(' · ')[0]);
-  const label=document.createElement('div');label.className='art-credit';label.textContent=compact?'':'Original item card · reference photo when available';
+  const d=document.createElement('div');d.className='art-description';d.textContent=compact?'':String(desc||'').split(' · ')[0];
+  const label=document.createElement('div');label.className='art-credit';label.textContent=compact?'':'Illustrated placeholder · no reference photo available';
   card.append(symbol,t,d,label);el.replaceChildren(card);el.hidden=false;
  }
+ function renderReference(el,result,name,compact){
+  return new Promise(resolve=>{
+   if(!el.isConnected||badURLs.get(result.src)>Date.now())return resolve(false);
+   const img=document.createElement('img');img.alt=result.label+' — '+name;img.decoding='async';img.referrerPolicy='no-referrer';
+   const link=document.createElement('a');link.href=result.file;link.target='_blank';link.rel='noopener noreferrer';link.title=result.label+' — image source';link.setAttribute('aria-label',result.label+' for '+name+' (image source)');
+   let timer,settled=false;const fail=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;badURLs.set(result.src,Date.now()+120000);resolve(false);};
+   img.onerror=fail;
+   img.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;if(!el.isConnected)return resolve(false);if(compact){link.append(img);el.replaceChildren(link);}else{link.textContent=result.label+' · image source';el.replaceChildren(img,link);}el.hidden=false;resolve(true);};
+   timer=setTimeout(fail,8500);img.src=result.src;
+  });
+ }
  async function show(el,category,name,desc='',compact=false){
-  if(!el)return;fallback(el,category,name,desc,compact);const key=category+'|'+name;
-  if(compact&&!cache.has(key))return;
-  if(!cache.has(key))cache.set(key,query(category,name,desc).catch(()=>null));
-  const result=await cache.get(key);if(!el.isConnected||!result)return;
-  const img=document.createElement('img');img.alt=result.label+' — '+name;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{if(el.isConnected)fallback(el,category,name,desc,compact);};img.src=result.src;
-  const link=document.createElement('a');link.href=result.file;link.target='_blank';link.rel='noopener noreferrer';link.textContent=result.label+' · Wikimedia Commons source / license';
-  if(compact){el.replaceChildren(img);}else el.replaceChildren(img,link);el.hidden=false;
+  if(!el||!name)return;desc=descFor(category,name,desc);fallback(el,category,name,desc,compact);
+  const key=referenceKey(category,name),direct=known(category,name);
+  for(const ref of direct){if(!el.isConnected)return;if(await renderReference(el,ref,name,compact))return;}
+  if(!el.isConnected)return;
+  if(!cache.has(key)||pauseCache.get(key)<Date.now()){
+   pauseCache.delete(key);
+   cache.set(key,schedule(()=>query(category,name,desc)).then(v=>{if(!v.length)pauseCache.set(key,Date.now()+120000);return v;}));
+  }
+  for(const ref of await cache.get(key)){if(!el.isConnected)return;if(await renderReference(el,ref,name,compact))return;}
  }
  return {show};
 })();

@@ -34,3 +34,8 @@ Curated all 35 built-in pools around mainstream hits, famous players, popular fi
 ## v12: character-specific Marvel chronicle
 
 Every current screen-version Marvel character has a dedicated fantasy profile (106 entries), a power scale, narrative visual cue, and resilience description. Character roles affect the simulated result, and alliance/rescue/rivalry events are tied to the actual contest. Scene changes and alliances are limited to reduce repeated filler. The last decisive scene appears before the champion headline. Battle chapters show character reference visuals; free-licensed Wikimedia cosplay is preferred when matched, otherwise labeled performer photos or original visual cards appear. No AI API or new Firebase rules.
+
+
+## v13: cross-category reference images
+
+Roster and finale thumbnails independently load their image, including for guests or reconnected browsers that never loaded an earlier auction. The image-reference index provides external, source-linked movie/TV character references for all 106 Marvel entries and additional curated references across the other categories. Missing references fall back to category-aware Wikipedia thumbnail lookups, then clearly labeled, individually colored initial cards if external images are unavailable. Image failures are retried after a short cooldown. Reference images are fetched from their original external hosts, not copied into this repository; availability may change. Imaginary property images are illustrative. Final scores and draft logic are unchanged. No new Firebase rules or API keys.
