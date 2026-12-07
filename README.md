@@ -51,3 +51,10 @@ Nine distinct new categories: anime, DC, Star Wars, dream cars, television, luxu
 Total players includes the host and all CPU seats. Set CPU opponents to total players minus one for solo play, or reserve human seats for friends. CPU opponents are labeled, run only on the host, use visible item identity and budget (not hidden scores), and move through the same serialized auction action pipeline as humans. CPU actions resume on host reload. Existing rooms without CPU fields are compatible. No Firebase rules or paid API changes. Keep the host tab active.
 
 The design replaces the neutral gradient/card layout with a paper catalogue visual system, typographic lot numbers, split auction layout, and prominent bid controls. The original Marvel engine and other specialized finales are unchanged. Regression checks: `node tests/test-cpu.cjs` and `node tests/marvel-story.cjs`.
+
+## Version 16 — scenic trips, broader imagery and CPU pacing
+
+- A separate scenic destinations / vacation experiences category with 75 specific places and sights.
+- Direct item-specific image references across travel, music, sports, entertainment and other built-in pools; exact Pokémon artwork IDs. The image loader caches successful sources, tries alternatives and lookup fallbacks, and identifies an unavailable external source rather than substituting an unrelated image. External hosts can change or deny image access; no paid image service is required.
+- CPU players now vary opening bids, sometimes pass and occasionally raise by more than one credit. Their responses are paced by randomized thinking delays.
+- The private HTML catalog is distributed separately from the public site, with image previews and source links; it does not connect to the game database.

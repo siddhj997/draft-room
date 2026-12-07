@@ -1,0 +1,8 @@
+'use strict';
+// National Pokédex numbers for this pool, matching the official-artwork endpoint used by PokéAPI.
+(()=>{
+const names='Mewtwo|Mew|Lugia|Ho-Oh|Rayquaza|Groudon|Kyogre|Dialga|Palkia|Giratina|Arceus|Darkrai|Reshiram|Zekrom|Kyurem|Xerneas|Yveltal|Zygarde|Solgaleo|Lunala|Necrozma|Zacian|Zamazenta|Eternatus|Koraidon|Miraidon|Deoxys|Celebi|Jirachi|Victini|Charizard|Blastoise|Venusaur|Pikachu|Raichu|Eevee|Vaporeon|Jolteon|Flareon|Espeon|Umbreon|Leafeon|Glaceon|Sylveon|Gengar|Alakazam|Machamp|Snorlax|Dragonite|Tyranitar|Salamence|Metagross|Garchomp|Lucario|Greninja|Infernape|Blaziken|Sceptile|Swampert|Gardevoir|Gallade|Gyarados|Lapras|Aerodactyl|Scizor|Steelix|Onix|Arcanine|Ninetales|Absol|Flygon|Luxray|Electivire|Magmortar|Krookodile|Hydreigon|Volcarona|Haxorus|Aegislash|Goodra|Decidueye|Incineroar|Primarina|Mimikyu|Dragapult|Corviknight|Toxtricity|Cinderace|Inteleon|Rillaboom|Meowscarada|Skeledirge|Quaquaval|Annihilape|Kingambit|Tinkaton|Ceruledge|Armarouge|Baxcalibur'.split('|');
+const ids=[150,151,249,250,384,383,382,483,484,487,493,491,643,644,646,716,717,718,791,792,800,888,889,890,1007,1008,386,251,385,494,6,9,3,25,26,133,134,135,136,196,197,470,471,700,94,65,68,143,149,248,373,376,445,448,658,392,257,254,260,282,475,130,131,142,212,208,95,59,38,359,330,405,466,467,553,635,637,612,681,706,724,727,730,778,887,823,849,815,818,812,908,911,914,979,983,959,937,936,998];
+window.DraftExpandedImageReferences ||= {};
+names.forEach((n,i)=>{window.DraftExpandedImageReferences['pokemon|'+n]=[{src:'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/'+ids[i]+'.png',file:'https://pokeapi.co/api/v2/pokemon/'+ids[i],label:'Pokémon artwork via PokéAPI'}]});
+})();

@@ -40,7 +40,7 @@ function scheduleCPU(ctx){
   if(!online){scheduleCPU(ctx);return;}
   const next=copyRoom(ctx.room),move=E.cpuMove(next);if(!move)return;
   E.action(next,move.i,move);await publish(ctx,next);
- }).catch(()=>{if(current===ctx)scheduleCPU(ctx);}),650+Math.floor(Math.random()*600));
+ }).catch(()=>{if(current===ctx)scheduleCPU(ctx);}),(ctx.room.bid===0?2200:1500)+Math.floor(Math.random()*(ctx.room.bid===0?3200:2300)));
 }
 function copyRoom(r){return JSON.parse(JSON.stringify(r));}
 function close(){forget();const c=current;current=null;if(!c)return;clearTimeout(c.cpuTimer);c.unsub.forEach(f=>f());if(c.room)E.rooms.delete(c.room.code);if(c.role==='host'){c.ref.remove().then(()=>c.ref.onDisconnect().cancel()).catch(()=>{});}else if(c.member){c.ref.child('departures/'+uid).set(true).catch(()=>{});}}

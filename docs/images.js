@@ -1,6 +1,6 @@
 'use strict';
 window.DraftImages=(()=>{
- const cache=new Map(),norm=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ const cache=new Map(),goodURLs=new Map(),norm=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
  const actors={
  'Infinity Ultron':'Ross Marquand','Strange Supreme':'Benedict Cumberbatch','Dormammu':'Benedict Cumberbatch','The Watcher':'Jeffrey Wright','Loki — God of Stories':'Tom Hiddleston','Thanos — six Stones':'Josh Brolin','Thanos — no Stones':'Josh Brolin','Dark Phoenix':'Sophie Turner','Hela':'Cate Blanchett','Magneto':'Michael Fassbender','Professor X':'Cedric Smith','Cassandra Nova':'Emma Corrin','Apocalypse':'Oscar Isaac','Silver Surfer':'Doug Jones','Ghost Rider':'Nicolas Cage','The Spot':'Jason Schwartzman','Deadpool':'Ryan Reynolds','Wolverine':'Hugh Jackman','Wolverine — Deadpool & Wolverine':'Hugh Jackman','Storm':'Alison Sealy-Smith','Captain Marvel':'Brie Larson','Captain Marvel — Endgame':'Brie Larson','Ego':'Kurt Russell','Nightcrawler':'Alan Cumming','Spider-Man 2099':'Oscar Isaac','Scarlet Witch':'Elizabeth Olsen','Thor':'Chris Hemsworth','Thor — Ragnarok':'Chris Hemsworth','Hulk':'Mark Ruffalo','Hulk — Avengers':'Mark Ruffalo','Iron Man':'Robert Downey Jr.','Iron Man — Hulkbuster':'Robert Downey Jr.','Doctor Strange':'Benedict Cumberbatch','Vision':'Paul Bettany','White Vision':'Paul Bettany','Shang-Chi':'Simu Liu','Spider-Man':'Tom Holland','Spider-Man — Tobey Maguire':'Tobey Maguire','Spider-Man — Andrew Garfield':'Andrew Garfield','Spider-Man — Iron Spider':'Tom Holland','Captain America':'Chris Evans','Captain America — Mjolnir':'Chris Evans','Black Panther':'Chadwick Boseman','Black Panther — Shuri':'Letitia Wright','Ant-Man':'Paul Rudd','Kang':'Jonathan Majors','Quicksilver':'Evan Peters','Mystique':'Jennifer Lawrence','Rogue':'Lenore Zann','Gambit':'A. J. LoCascio','Cyclops':'Ray Chase','Beast':'George Buza','Iceman':'Shawn Ashmore','Juggernaut':'Ryan Reynolds','Colossus':'Stefan Kapičić','Cable':'Josh Brolin','Domino':'Zazie Beetz','Venom':'Tom Hardy','Carnage':'Woody Harrelson','Green Goblin':'Willem Dafoe','Doctor Octopus':'Alfred Molina','Electro':'Jamie Foxx','Sandman':'Thomas Haden Church','Lizard':'Rhys Ifans','Miles Morales':'Shameik Moore','Spider-Gwen':'Hailee Steinfeld','Moon Knight':'Oscar Isaac','Khonshu':'F. Murray Abraham','Agatha Harkness':'Kathryn Hahn','Wong':'Benedict Wong','Ancient One':'Tilda Swinton','Surtur':'Clancy Brown','Odin':'Anthony Hopkins','Gorr':'Christian Bale','Captain Carter':'Hayley Atwell','Arishem':'David Kaye','Ikaris':'Richard Madden','Daredevil':'Charlie Cox','Kingpin':'Vincent D’Onofrio','Blade':'Wesley Snipes','Fantastic Four — Mister Fantastic':'Ioan Gruffudd','Invisible Woman':'Jessica Alba','Human Torch':'Chris Evans','The Thing':'Michael Chiklis','Doctor Doom':'Julian McMahon','Drax':'Dave Bautista','Gamora':'Zoe Saldaña','Groot':'Vin Diesel','Valkyrie':'Tessa Thompson','Winter Soldier':'Sebastian Stan','Black Widow':'Scarlett Johansson','Hawkeye':'Jeremy Renner','Kate Bishop':'Hailee Steinfeld','Yelena Belova':'Florence Pugh','Red Guardian':'David Harbour','Abomination':'Tim Roth','She-Hulk':'Tatiana Maslany','Red Hulk':'Harrison Ford','X-23':'Dafne Keen','Spider-Man Noir':'Nicolas Cage','Spider-Punk':'Daniel Kaluuya','Peter B. Parker':'Jake Johnson','Namor':'Tenoch Huerta','Okoye':'Danai Gurira','Red Skull':'Hugo Weaving','Star-Lord':'Chris Pratt','Nebula':'Karen Gillan','Rocket Raccoon':'Bradley Cooper','Yondu':'Michael Rooker','He Who Remains':'Jonathan Majors','Wasp':'Evangeline Lilly','War Machine':'Don Cheadle','Falcon':'Anthony Mackie','Prowler':'Mahershala Ali','Vulture':'Michael Keaton','Mysterio':'Jake Gyllenhaal','Shuri':'Letitia Wright','Killmonger':'Michael B. Jordan','Ultron':'James Spader','Jane Foster — Mighty Thor':'Natalie Portman','Ms. Marvel':'Iman Vellani','Monica Rambeau':'Teyonah Parris','Wenwu':'Tony Leung Chiu-wai','Heimdall':'Idris Elba','Classic Loki':'Richard E. Grant','Sylvie':'Sophia Di Martino','America Chavez':'Xochitl Gomez','Mantis':'Pom Klementieff','Adam Warlock':'Will Poulter','Malekith':'Christopher Eccleston','Loki — Avengers':'Tom Hiddleston','Jean Grey':'Famke Janssen','Magneto — X-Men \u002797':'Matthew Waterson'};
  const places=[
@@ -11,6 +11,7 @@ window.DraftImages=(()=>{
   if(category.startsWith('music')){let artist=name.split(' — ').slice(1).join(' — ').split(/ feat\.| featuring /i)[0];return artist?{titles:[artist,artist+' (singer)',artist+' (band)',artist+' (rapper)'],label:'Artist photo · '+artist}:null;}
   if(category==='marvel'){const actor=actors[name],show=(desc||'').split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'');return actor?{titles:[actor,actor.replace('’',"'"),actor+' (actor)'],label:'Screen performer · '+actor}:show?{titles:[show,show+' (film)',show+' (TV series)'],label:'Screen adaptation reference · '+show}:null;}
   if(category==='properties'||category==='activities'){const match=places.find(([pattern])=>new RegExp(pattern,'i').test(name))||[['','Ancient monument'],['','Photography'],['','Overwater bungalow'],['','Fireworks'],['','Restaurant']][['Private Ancient Wonders Tour','Scenic Photography Tour','Luxury Overwater Bungalow Stay','Disney Fireworks Show','Rooftop Dinner with Skyline Views'].indexOf(name)];if(!match)return null;return {titles:[match[1]],label:(category==='properties'?'Location reference (imaginary property)':'Experience reference')+' · '+match[1]};}
+  if(category==='scenic'){const title=(window.DraftScenicQueries?.[name]||name);const aliases={'Northern lights in Iceland':'Aurora','Milford Sound fjords':'Milford Sound','Lake Louise':'Lake Louise (Alberta)','Moraine Lake':'Moraine Lake','Lake Como waterfront':'Lake Como','Phi Phi Islands':'Phi Phi Islands','Rio de Janeiro from Sugarloaf':'Sugarloaf Mountain','Palawan El Nido lagoons':'El Nido, Palawan','Dead Sea shoreline':'Dead Sea'};return {titles:[aliases[name]||name,title],label:'Scenic location reference'};}
   if(category==='destinations'){const short=name.split(',')[0];return {titles:[name,short],label:'Destination reference'};}
   if(category==='pokemon')return {titles:[name+' (Pokémon)',name],label:'Pokémon reference'};
   if(category==='anime')return {titles:[name+' (character)',name],label:'Character reference'};
@@ -33,7 +34,7 @@ window.DraftImages=(()=>{
   'resorts|Soneva Jani':[{src:'https://cdn.maldivestraveller.mv/6dnsy2n9R04IoK8bt9iqK01Aa.jpg',file:'https://maldivestraveller.mv/en/listings/maldives-resorts/soneva-jani',label:'Resort reference'}],
   'starwars|Darth Vader':[{src:'https://mma.prnewswire.com/media/2554119/Doyle_New_York_Darth_Vader.jpg?p=twitter',file:'https://www.prnewswire.com/news-releases/iconic-darth-vader-costume-grace-kelly-letters-and-truman-capote-musical-to-headline-doyles-stage--screen-auction-302301386.html',label:'Character costume reference'}]
  };
- const known=(category,name)=>[...(extraReferences[referenceKey(category,name)]||[]),...(window.DraftImageReferences?.[referenceKey(category,name)]||[])];
+ const known=(category,name)=>[...(extraReferences[referenceKey(category,name)]||[]),...(window.DraftExpandedImageReferences?.[referenceKey(category,name)]||[]),...(window.DraftImageReferences?.[referenceKey(category,name)]||[])];
  const descFor=(category,name,desc)=>desc||window.DraftPools?.[category]?.items.find(x=>x[0]===name)?.[1]||'';
  const pauseCache=new Map(),badURLs=new Map();
  const tasks=[];let running=0;
@@ -74,6 +75,19 @@ window.DraftImages=(()=>{
    const artwork=p?.sprites?.other?.['official-artwork']?.front_default;
    if(artwork?.startsWith('https://raw.githubusercontent.com/PokeAPI/sprites/'))return [{src:artwork,file:'https://pokeapi.co/api/v2/pokemon/'+slug,label:'Pokémon artwork via PokéAPI'}];
   }
+  if(category.startsWith('music')){
+   const [track,...rest]=name.split(' — '),artist=rest.join(' — ');
+   if(artist){const u=new URL('https://itunes.apple.com/search');u.search=new URLSearchParams({term:track+' '+artist,entity:'song',limit:'10'});const d=await json(u);
+    const x=d?.results?.find(r=>norm(r.trackName||'')===norm(track)&&norm(r.artistName||'')===norm(artist));
+    if(x?.artworkUrl100?.startsWith('https://')&&x.trackViewUrl?.startsWith('https://'))return [{src:x.artworkUrl100.replace(/100x100bb/,'600x600bb'),file:x.trackViewUrl,label:'Track artwork'}];
+   }
+  }
+  if(category==='tv'){
+   const short=name.replace(/ \([^)]*\)$/,'').replaceAll('’',"'");
+   const d=await json('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(short));
+   const x=Array.isArray(d)&&d.find(r=>norm(r.show?.name||'')===norm(short));
+   if(x?.show?.image?.original?.startsWith('https://')&&x.show.url?.startsWith('https://'))return [{src:x.show.image.original,file:x.show.url,label:'TV series poster'}];
+  }
   const spec=category==='marvel'?{titles:[desc.split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'')+' (film)',desc.split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'')],label:'Screen adaptation reference (not character portrait)'}:info(category,name,desc);
   if(!spec)return [];
   const kind=category.startsWith('music')?'artist':sports[category]?'athlete':['movies','games','tv','cars','resorts','parks','pokemon'].includes(category)?category:['anime','dc','starwars'].includes(category)?'character':'';
@@ -90,14 +104,14 @@ window.DraftImages=(()=>{
 
   return [];
  }
- function fallback(el,category,name,desc,compact=false){
+ function fallback(el,category,name,desc,compact=false,loading=false){
   const card=document.createElement('div');card.className='art-card art-'+category.replace(/[^a-z0-9_-]/gi,'')+(compact?' compact':'');
   let seed=0;for(const c of name)seed=(Math.imul(seed,31)+c.codePointAt(0))>>>0;
   card.style.setProperty('--art-hue',seed%360);
   const symbol=document.createElement('div');symbol.className='art-symbol';symbol.textContent=compact?name.split(/[\s—]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase():iconFor(category,name);
   const t=document.createElement('div');t.className='art-name';t.textContent=compact?'':name;
   const d=document.createElement('div');d.className='art-description';d.textContent=compact?'':String(desc||'').split(' · ')[0];
-  const label=document.createElement('div');label.className='art-credit';label.textContent=compact?'':'Reference image unavailable';
+  const label=document.createElement('div');label.className='art-credit';label.textContent=compact?'':loading?'Loading reference…':'Reference image unavailable';
   card.append(symbol,t,d,label);el.replaceChildren(card);el.hidden=false;
  }
  function renderReference(el,result,name,compact){
@@ -108,19 +122,20 @@ window.DraftImages=(()=>{
    let timer,settled=false;const fail=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;badURLs.set(result.src,Date.now()+120000);resolve(false);};
    img.onerror=fail;
    img.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;if(!el.isConnected)return resolve(false);if(compact){link.append(img);el.replaceChildren(link);}else{link.textContent=result.label+' · image source';el.replaceChildren(img,link);}el.hidden=false;resolve(true);};
-   timer=setTimeout(fail,8500);img.src=result.src;
+   timer=setTimeout(fail,5000);img.src=result.src;
   });
  }
  async function show(el,category,name,desc='',compact=false){
-  if(!el||!name)return;desc=descFor(category,name,desc);fallback(el,category,name,desc,compact);
-  const key=referenceKey(category,name),direct=known(category,name);
-  for(const ref of direct){if(!el.isConnected)return;if(await renderReference(el,ref,name,compact))return;}
+  if(!el||!name)return;desc=descFor(category,name,desc);fallback(el,category,name,desc,compact,true);
+  const key=referenceKey(category,name),cached=goodURLs.get(key),direct=[...(cached?[cached]:[]),...known(category,name)];
+  for(const ref of direct){if(!el.isConnected)return;if(await renderReference(el,ref,name,compact)){goodURLs.set(key,ref);return;}}
   if(!el.isConnected)return;
   if(!cache.has(key)||pauseCache.get(key)<Date.now()){
    pauseCache.delete(key);
    cache.set(key,schedule(()=>query(category,name,desc)).then(v=>{if(!v.length)pauseCache.set(key,Date.now()+120000);return v;}));
   }
-  for(const ref of await cache.get(key)){if(!el.isConnected)return;if(await renderReference(el,ref,name,compact))return;}
+  for(const ref of await cache.get(key)){if(!el.isConnected)return;if(await renderReference(el,ref,name,compact)){goodURLs.set(key,ref);return;}}
+  if(el.isConnected)fallback(el,category,name,desc,compact);
  }
- return {show};
+ return {show,known,info};
 })();

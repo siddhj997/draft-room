@@ -56,7 +56,15 @@ function cpuMove(r){
  const cap=Math.min(p.budget,Math.max(0,p.budget-reserve),Math.max(1,Math.floor(base*appetite*style*(.95+progress*.15))));
  const minimum=r.bid+1;
  if(p.budget<minimum||minimum>cap)return {i,action:'pass',round:r.round+1};
- const amount=Math.min(cap,minimum+(style>1&&hash%5===0?1:0));
+ // A reluctant bidder may sit out rather than instantly buy every opening lot.
+ const remainingLots=r.deck.length-r.round;
+ if(r.bid===0&&remainingLots>left+1&&hash%100<12+(p.temperament===0?12:0))return {i,action:'pass',round:r.round+1};
+ const roll=randomInt(100),room=cap-minimum;
+ // Opening offers scale to the available per-pick budget. Some CPUs still bid the minimum,
+ // but assertive bidders frequently start higher or make a meaningful counteroffer.
+ const opening=r.bid===0?Math.max(1,Math.round(Math.min(cap,base)*(.25+(hash%45)/100)*style)):minimum;
+ const extra=r.bid===0?(roll<23?0:Math.max(0,opening-minimum)):roll<62?0:Math.min(room,Math.max(1,Math.round(base*(roll<90?.24:.48))));
+ const amount=Math.min(cap,minimum+extra);
  return {i,action:'bid',round:r.round+1,amount};
 }
 function getRoom(b){const r=rooms.get(clean(b.code).toUpperCase());if(!r)fail('Room not found. It may have expired.',404);return r;}
