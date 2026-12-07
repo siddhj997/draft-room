@@ -36,11 +36,13 @@ async function publish(ctx,next,extra={}){store({role:'host',code:ctx.code,uid,r
 function scheduleCPU(ctx){
  clearTimeout(ctx.cpuTimer);
  if(current!==ctx||ctx.role!=='host'||!E.cpuMove(ctx.room))return;
+ const version=ctx.room.version,opening=ctx.room.openingCPU!=null;
  ctx.cpuTimer=setTimeout(()=>enqueue(ctx,async()=>{
+  if(ctx.room.version!==version)return;
   if(!online){scheduleCPU(ctx);return;}
   const next=copyRoom(ctx.room),move=E.cpuMove(next);if(!move)return;
   E.action(next,move.i,move);await publish(ctx,next);
- }).catch(()=>{if(current===ctx)scheduleCPU(ctx);}),(ctx.room.bid===0?2200:1500)+Math.floor(Math.random()*(ctx.room.bid===0?3200:2300)));
+ }).catch(()=>{if(current===ctx)scheduleCPU(ctx);}),opening?750+Math.floor(Math.random()*950):(ctx.room.bid===0?1300:1500)+Math.floor(Math.random()*2300));
 }
 function copyRoom(r){return JSON.parse(JSON.stringify(r));}
 function close(){forget();const c=current;current=null;if(!c)return;clearTimeout(c.cpuTimer);c.unsub.forEach(f=>f());if(c.room)E.rooms.delete(c.room.code);if(c.role==='host'){c.ref.remove().then(()=>c.ref.onDisconnect().cancel()).catch(()=>{});}else if(c.member){c.ref.child('departures/'+uid).set(true).catch(()=>{});}}
@@ -167,4 +169,5 @@ async function api(endpoint,b){
 }
 return {api,close,resume,hasSaved:()=>!!saved(),savedCode:()=>saved()?.code||'',forget};
 })();
+
 

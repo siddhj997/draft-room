@@ -21,6 +21,8 @@ window.DraftImages=(()=>{
   if(category==='tv')return {titles:[name,name+' (TV series)'],label:'Television series reference'};
   if(category==='resorts')return {titles:[name.replaceAll('’',"'"),name,name+' (hotel)'],label:'Resort reference'};
   if(category==='parks')return {titles:[name.replaceAll('’',"'"),name,name+' (theme park)'],label:'Theme park reference'};
+  if(category==='brands')return {titles:[name,name+' (company)'],label:'Brand reference'};
+  if(category==='flags')return {titles:['Flag of '+name],label:'Flag reference'};
   if(category==='foods')return {titles:[name,name+' (food)'],label:'Food reference'};
   if(category==='movies')return {titles:[name+' (film)',name,name+' (2010 film)'],label:'Film reference'};
   if(category==='games')return {titles:[name+' (video game)',name],label:'Game reference'};
@@ -34,7 +36,7 @@ window.DraftImages=(()=>{
   'resorts|Soneva Jani':[{src:'https://cdn.maldivestraveller.mv/6dnsy2n9R04IoK8bt9iqK01Aa.jpg',file:'https://maldivestraveller.mv/en/listings/maldives-resorts/soneva-jani',label:'Resort reference'}],
   'starwars|Darth Vader':[{src:'https://mma.prnewswire.com/media/2554119/Doyle_New_York_Darth_Vader.jpg?p=twitter',file:'https://www.prnewswire.com/news-releases/iconic-darth-vader-costume-grace-kelly-letters-and-truman-capote-musical-to-headline-doyles-stage--screen-auction-302301386.html',label:'Character costume reference'}]
  };
- const known=(category,name)=>[...(extraReferences[referenceKey(category,name)]||[]),...(window.DraftExpandedImageReferences?.[referenceKey(category,name)]||[]),...(window.DraftImageReferences?.[referenceKey(category,name)]||[])];
+ const known=(category,name)=>[...(window.DraftBonusReferences?.[referenceKey(category,name)]||[]),...(extraReferences[referenceKey(category,name)]||[]),...(window.DraftExpandedImageReferences?.[referenceKey(category,name)]||[]),...(window.DraftImageReferences?.[referenceKey(category,name)]||[])];
  const descFor=(category,name,desc)=>desc||window.DraftPools?.[category]?.items.find(x=>x[0]===name)?.[1]||'';
  const pauseCache=new Map(),badURLs=new Map();
  const tasks=[];let running=0;
@@ -117,7 +119,7 @@ window.DraftImages=(()=>{
  function renderReference(el,result,name,compact){
   return new Promise(resolve=>{
    if(!el.isConnected||badURLs.get(result.src)>Date.now())return resolve(false);
-   const img=document.createElement('img');img.alt=result.label+' — '+name;img.decoding='async';img.referrerPolicy='no-referrer';
+   const img=document.createElement('img');img.alt=result.label+' — '+name;img.decoding='async';img.referrerPolicy='no-referrer';if(result.fit==='contain'){img.style.objectFit='contain';img.style.background='#fff';img.style.padding=compact?'2px':'12px';}
    const link=document.createElement('a');link.href=result.file;link.target='_blank';link.rel='noopener noreferrer';link.title=result.label+' — image source';link.setAttribute('aria-label',result.label+' for '+name+' (image source)');
    let timer,settled=false;const fail=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;badURLs.set(result.src,Date.now()+120000);resolve(false);};
    img.onerror=fail;
@@ -139,3 +141,4 @@ window.DraftImages=(()=>{
  }
  return {show,known,info};
 })();
+
