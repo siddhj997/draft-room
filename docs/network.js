@@ -59,40 +59,39 @@ async function removeMember(ctx,seat){
  await publish(ctx,next,{['members/'+key]:{status:'rejected',reason:'You left or were removed from the room.'},['requests/'+key]:null,['replies/'+key]:null,['departures/'+key]:null,['joins/'+key]:null});
  ctx.members.delete(key);ctx.lastRequests.delete(key);
 }
-// During trading, each participant can submit two standing item bids: their
-// asking price for their own pick and their offer for someone else's pick.
-// Both legs are required. The recipient must independently confirm the swap.
-// Reuse the room's authenticated item (round) and credit (amount) fields.
+// Trades use authenticated request legs with a shared nonce and revision.
+// Equal-count swaps are atomic: neither roster changes until both players consent.
 function guestTradeBids(state,b){
  if(b.action==='tradeOffer'){
-  return [{action:'bid',round:b.give+1,amount:Math.max(0,-b.credits)},
-          {action:'bid',round:b.want+1,amount:Math.max(0,b.credits)}];
+  const give=Array.isArray(b.give)?b.give:[b.give],want=Array.isArray(b.want)?b.want:[b.want];
+  if(give.length!==want.length||give.length<1||give.length>2)throw error('Choose equal numbers of picks.',400);
+  return [...give,...want].map(index=>({action:'bid',round:index+1,amount:give.length}));
  }
  const offer=state.tradeOffer;
  if(!offer||b.offerId!==offer.id)throw error('That offer is no longer active.',400);
- return [{action:b.action==='tradeAccept'?'bid':'pass',round:offer.give+1,amount:0}];
+ return [{action:b.action==='tradeAccept'?'bid':'pass',round:offer.give[0]+1,amount:0}];
 }
 function receiveTradeBid(ctx,room,i,req){
  const revision=parseInt(req.id.slice(8,16),16);
  if(revision!==room.version)throw error('Trading changed. Review the current offer.',400);
  const index=req.round-1;
- if(!Number.isInteger(index)||index<0||index>=room.deck.length||!Number.isInteger(req.amount)||req.amount<0||req.amount>1000)throw error('Invalid trade bid.',400);
+ if(!Number.isInteger(index)||index<0||index>=room.deck.length||!Number.isInteger(req.amount)||req.amount<0||req.amount>2)throw error('Invalid trade request.',400);
  const offer=room.tradeOffer;
  if(offer){
-  if(index!==offer.give||req.amount!==0)throw error('That offer changed.',400);
+  if(index!==offer.give[0]||req.amount!==0)throw error('That offer changed.',400);
   if(req.action!=='pass'&&req.action!=='bid')throw error('Invalid trade response.',400);
   E.action(room,i,{action:req.action==='bid'?'tradeAccept':i===offer.from?'tradeCancel':'tradeDecline',offerId:offer.id});return;
  }
- if(req.action!=='bid')throw error('There is no active offer.',400);
- const owner=room.players.findIndex(p=>p.roster.some(x=>x.index===index));
- if(owner<0)throw error('Choose a drafted pick.',400);
+ if(req.action!=='bid'||req.amount===0)throw error('There is no active offer.',400);
+ const owner=room.players.findIndex(p=>p.roster.some(x=>x.index===index)),n=parseInt(req.id.slice(30,32),16),count=req.amount,key=req.id.slice(16,30);
+ if(owner<0||n>=count*2||(n<count?owner!==i:owner===i))throw error('Choose a drafted pick from the correct roster.',400);
  ctx.tradeListings ||= new Map();
- const key=req.id.slice(16,30);
- if(owner===i){ctx.tradeListings.set(i,{key,version:revision,index,ask:req.amount});return;}
+ if(n===0)ctx.tradeListings.set(i,{key,version:revision,count,indices:[],to:null});
  const listing=ctx.tradeListings.get(i);
- if(!listing||listing.key!==key||listing.version!==revision)throw error('Submit both picks again.',400);
- ctx.tradeListings.delete(i);
- E.action(room,i,{action:'tradeOffer',give:listing.index,to:owner,want:index,credits:req.amount-listing.ask});
+ if(!listing||listing.key!==key||listing.version!==revision||listing.count!==count||listing.indices.length!==n||listing.indices.includes(index))throw error('Submit the complete offer again.',400);
+ if(n>=count){if(listing.to!==null&&listing.to!==owner)throw error('Choose one trading partner.',400);listing.to=owner;}
+ listing.indices.push(index);
+ if(listing.indices.length===count*2){ctx.tradeListings.delete(i);E.action(room,i,{action:'tradeOffer',give:listing.indices.slice(0,count),to:listing.to,want:listing.indices.slice(count)});}
 }
 async function submitGuest(ctx,request,id){
  await deadline(ctx.ref.child('requests/'+uid).set({id,...request}));

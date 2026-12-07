@@ -72,11 +72,23 @@ async function create(b,used={}){
   const seen=new Set(used[id]||[]),fresh=mixed?all.filter(x=>!seen.has(itemKey(x[0]))):shuffle(all.filter(x=>!seen.has(itemKey(x[0]))));
   let deckItems=fresh.slice(0,need),recycled=false;
   if(fresh.length<need){recycled=true;deckItems=fresh.concat(shuffle(all.filter(x=>seen.has(itemKey(x[0])))).slice(0,need-fresh.length));}
+  const quota=window.DraftFinales?.quota?.(b.category,cfg.picks)||null,recycledRoles=[];
+  if(quota){
+   const picked=[];
+   for(const [role,count] of Object.entries(quota)){
+    const group=all.filter(x=>window.DraftFinales.rowRole(b.category,x)===role),target=count*cfg.playerCount;
+    if(group.length<target)fail('Position-balanced draft needs '+target+' '+role+' picks but only '+group.length+' are available. Reduce players or picks.');
+    const unused=shuffle(group.filter(x=>!seen.has(itemKey(x[0]))));
+    if(unused.length<target){recycled=true;recycledRoles.push(role);}
+    picked.push(...unused.concat(shuffle(group.filter(x=>seen.has(itemKey(x[0]))))).slice(0,target));
+   }
+   deckItems=shuffle(picked);recycled=recycledRoles.length>0;
+  }
   const bundles=cfg.bundles&&cfg.picks>=2?prepareBundles(deckItems,all,seen,x=>mixed?sourceByName.get(itemKey(x[0])):b.category,mixed):{};
   const deckSources=mixed?deckItems.map(x=>sourceByName.get(itemKey(x[0]))):null;
   const secret=JSON.stringify({salt:randomHex(24),category:pool.label,criteria:pool.criteria,items:deckItems,...(cfg.bundles?{bundles}:{}),...(mixed?{sources:deckSources}:{})});
   const commitment=await hash(secret), deck=JSON.parse(secret).items;
-  const r={code:code(),players:[player(name,cfg.credits)],settings:cfg,used:JSON.parse(JSON.stringify(used)),recycled,category:pool.label,categoryId:b.category,criteria:pool.criteria,secret,commitment,deck,deckSources,bundles,lotSize:1,mysteryLot:false,tradeLog:[],tradeOffer:null,round:0,phase:'lobby',leader:null,bid:0,passed:[false],history:[],last:Date.now(),version:0,series:[0],ties:0,game:1};
+  const r={code:code(),players:[player(name,cfg.credits)],settings:cfg,used:JSON.parse(JSON.stringify(used)),recycled,category:pool.label,categoryId:b.category,criteria:pool.criteria,secret,commitment,deck,deckSources,bundles,quota,recycledRoles,lotSize:1,mysteryLot:false,tradeLog:[],tradeOffer:null,round:0,phase:'lobby',leader:null,bid:0,passed:[false],history:[],last:Date.now(),version:0,series:[0],ties:0,game:1};
   fillCPU(r,cfg.cpuCount);rooms.set(r.code,r);return r;
 }
 const cpuNames=['Rook','Jules','Milo','Piper','Ace','Scout','Lennox','Remy','Sasha','Quinn','Rio'];
@@ -120,6 +132,7 @@ function visibleHint(r){
  return Array.from({length:r.lotSize||1},(_,j)=>{
   const index=r.round+j,id=source(r,index),row=r.deck[index],name=row[0].split(' — ')[0],words=name.trim().split(/\s+/).length,profile=window.DraftPowerProfiles?.[name];
   const clues=[pools[id]?.label||r.category,words===1?'one-word name':words+' words in the name'];
+  if(r.quota)clues.push(rowRole(r,index)+' position');
   if(id==='superpowers'&&profile)clues.push(profile.role+' ability');
   else if(id.startsWith('music')){const detail=row[1].split('·').map(x=>x.trim());if(detail.length>1)clues.push(detail.slice(1,3).join(' · '));}
   else if(['game_characters','mythology','landmarks','cities'].includes(id))clues.push(row[1].split('·')[0].trim());
@@ -127,10 +140,17 @@ function visibleHint(r){
   return clues.join(' · ');
  }).join(' / ');
 }
-function lotEligible(r){return eligible(r).filter(i=>r.settings.picks-r.players[i].roster.length>=(r.lotSize||1));}
+const rowRole=(r,index)=>r.quota?window.DraftFinales.rowRole(r.categoryId,r.deck[index]):null;
+function fits(r,roster,indices=[]){
+ if(roster.length+indices.length>r.settings.picks)return false;
+ if(!r.quota)return true;
+ const roles={};for(const index of [...roster.map(x=>x.index),...indices]){const role=rowRole(r,index);roles[role]=(roles[role]||0)+1;if(roles[role]>(r.quota[role]||0))return false;}
+ return true;
+}
+function lotEligible(r,size=r.lotSize||1){const indices=Array.from({length:size},(_,j)=>r.round+j);return eligible(r).filter(i=>fits(r,r.players[i].roster,indices));}
 function award(r,winner,price,reason){
  const p=r.players[winner],size=r.lotSize||1;
- if(p.roster.length+size>r.settings.picks||p.budget<price)throw new Error('Invalid award');
+ if(!lotEligible(r).includes(winner)||p.budget<price)throw new Error('Invalid award');
  p.budget-=price;
  const names=[];for(let j=0;j<size;j++){const index=r.round+j;p.roster.push({index,price:Math.floor(price/size)+Number(j<price%size)});names.push(r.deck[index][0]);}
  r.history.push({round:r.round+1,name:names.join(' + '),names,winner,price,reason,bidCount:r.bidCount||0,mystery:!!r.mysteryLot,size});
@@ -139,10 +159,10 @@ function award(r,winner,price,reason){
 function eligible(r){return r.players.map((p,i)=>p.roster.length<r.settings.picks?i:-1).filter(i=>i>=0);}
 function reveal(r){
  r.openingCPU=null;r.bidCount=0;r.bid=0;r.leader=null;r.lotSize=1;r.mysteryLot=false;
- const open=eligible(r),canBundle=open.filter(i=>r.settings.picks-r.players[i].roster.length>=2);
+ const canBundle=r.round+1<r.deck.length?lotEligible(r,2):[];
  // Two-slot lots are only used if at least two participants can fit both picks.
  if(r.settings.bundles&&r.round+1<r.deck.length&&canBundle.length>=2&&r.bundles?.[r.round])r.lotSize=2;
- const active=lotEligible(r);r.passed=r.players.map((_,i)=>!active.includes(i));
+ const active=lotEligible(r);if(!active.length)throw Error('No eligible roster for this position');r.passed=r.players.map((_,i)=>!active.includes(i));
  if(r.settings.mystery&&active.length>1&&(randomInt(100)<22||!r.history.some(x=>x.mystery)&&(r.round>=Math.floor(r.deck.length/3)||r.deck.length<=4)))r.mysteryLot=true;
  if(active.length===1)award(r,active[0],0,'Automatic allocation');else if(active.every(i=>r.players[i].budget===0))award(r,active[randomInt(active.length)],0,'No credits left · random allocation');else{
  r.phase='auction';
@@ -151,20 +171,23 @@ function reveal(r){
  }
 }
 function settle(r){const open=lotEligible(r);if(r.leader!==null){if(!open.some(i=>i!==r.leader&&!r.passed[i]&&r.players[i].budget>r.bid))award(r,r.leader,r.bid,'No remaining higher bids');}else if(open.every(i=>r.passed[i]))award(r,open[randomInt(open.length)],0,'Everyone passed · random allocation');}
+function swapRoster(roster,remove,add){return roster.filter(x=>!remove.includes(x.index)).concat(add);}
 function trade(r,i,b){
  if(r.phase!=='trade'||!r.settings.trading||!r.players[i]||r.players[i].cpu)fail('Trading is not open.');
  if(b.action==='tradeOffer'){
   if(r.tradeOffer)fail('Resolve the current offer first.');
-  const to=b.to,give=b.give,want=b.want,credits=b.credits;
-  if(!Number.isInteger(to)||to===i||!r.players[to]||!Number.isInteger(give)||!Number.isInteger(want)||!Number.isInteger(credits)||Math.abs(credits)>1000||!r.players[i].roster.some(x=>x.index===give)||!r.players[to].roster.some(x=>x.index===want))fail('Choose one item from each roster.');
-  if(credits>r.players[i].budget||-credits>r.players[to].budget)fail('The offered credits exceed a remaining budget.');
-  r.tradeOffer={from:i,to,give,want,credits,id:r.version+1};
-  if(r.players[to].cpu){
-   // CPU evaluates the visible item descriptions, past purchase prices and the credit offer; never hidden ratings.
-   const offer=r.tradeOffer,bot=r.players[to],incoming=r.players[i].roster.find(x=>x.index===give),outgoing=bot.roster.find(x=>x.index===want);
+  const to=b.to,give=Array.isArray(b.give)?b.give:[b.give],want=Array.isArray(b.want)?b.want:[b.want];
+  if(!Number.isInteger(to)||to===i||!r.players[to]||give.length<1||give.length>2||give.length!==want.length||new Set(give).size!==give.length||new Set(want).size!==want.length||give.some(x=>!Number.isInteger(x)||!r.players[i].roster.some(y=>y.index===x))||want.some(x=>!Number.isInteger(x)||!r.players[to].roster.some(y=>y.index===x)))fail('Select one or two picks from each roster, in equal numbers.');
+  const a=r.players[i],bot=r.players[to],incoming=a.roster.filter(x=>give.includes(x.index)),outgoing=bot.roster.filter(x=>want.includes(x.index)),newA=swapRoster(a.roster,give,outgoing),newB=swapRoster(bot.roster,want,incoming);
+  if(!fits(r,newA)||!fits(r,newB))fail('Sports trades must preserve both teams’ position requirements.');
+  r.tradeOffer={from:i,to,give,want,id:r.version+1};
+  if(bot.cpu){
+   // Public information only: market prices, roster composition and individual preferences.
    const preference=x=>{let h=2166136261;for(const c of r.deck[x][0]+bot.seat)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return (h%101)/100;};
-   const margin=offer.credits+(incoming.price-outgoing.price)*.45+(preference(give)-preference(want))*Math.max(2,r.settings.credits/r.settings.picks);
-   resolveTrade(r,margin>=(r.settings.cpuDifficulty==='hard'?.8:r.settings.cpuDifficulty==='easy'?-.7:0)?'accepted':'declined');
+   const diversity=rs=>new Set(rs.map(x=>{const row=r.deck[x.index];return r.categoryId==='superpowers'?(window.DraftPowerProfiles?.[row[0]]?.role||row[1]):r.categoryId==='marvel'?(window.DraftMarvelProfiles?.[row[0]]?.kind||row[1]):row[1].split(' · ')[0];})).size;
+   const market=rs=>sum(rs.map(x=>Math.min(x.price,r.settings.credits/r.settings.picks*2)*.3+preference(x.index)*2));
+   const margin=market(incoming)-market(outgoing)+(diversity(newB)-diversity(bot.roster))*1.3;
+   resolveTrade(r,margin>=(r.settings.cpuDifficulty==='hard'?.65:r.settings.cpuDifficulty==='easy'?-.8:-.15)?'accepted':'declined');
   }
  }else if(b.action==='tradeAccept'||b.action==='tradeDecline'||b.action==='tradeCancel'){
   const o=r.tradeOffer;if(!o||b.offerId!==o.id)fail('That offer is no longer active.');
@@ -172,18 +195,19 @@ function trade(r,i,b){
   resolveTrade(r,b.action==='tradeAccept'?'accepted':b.action==='tradeCancel'?'cancelled':'declined');
  }else if(b.action==='tradeFinish'){
   if(i!==0)fail('Only the host can end trading.');
-  if(r.tradeOffer)fail('Resolve the outstanding trade first.');
+  if(r.tradeOffer)resolveTrade(r,'cancelled');
   r.phase='finished';finish(r);
  }
 }
+function tradeNames(r,o){return {...o,giveName:o.give.map(k=>r.deck[k][0]).join(' + '),wantName:o.want.map(k=>r.deck[k][0]).join(' + ')};}
 function resolveTrade(r,status){
  const o=r.tradeOffer,a=r.players[o.from],b=r.players[o.to];
  if(status==='accepted'){
-  const x=a.roster.findIndex(v=>v.index===o.give),y=b.roster.findIndex(v=>v.index===o.want);
-  if(x<0||y<0||o.credits>a.budget||-o.credits>b.budget)fail('The offer is no longer valid.');
-  [a.roster[x],b.roster[y]]=[b.roster[y],a.roster[x]];a.budget-=o.credits;b.budget+=o.credits;
+  const incoming=a.roster.filter(x=>o.give.includes(x.index)),outgoing=b.roster.filter(x=>o.want.includes(x.index)),newA=swapRoster(a.roster,o.give,outgoing),newB=swapRoster(b.roster,o.want,incoming);
+  if(incoming.length!==o.give.length||outgoing.length!==o.want.length||!fits(r,newA)||!fits(r,newB))fail('The offer is no longer valid.');
+  a.roster=newA;b.roster=newB;
  }
- r.tradeLog.push({...o,status,giveName:r.deck[o.give][0],wantName:r.deck[o.want][0]});if(r.tradeLog.length>40)r.tradeLog.shift();r.tradeOffer=null;
+ r.tradeLog.push({...tradeNames(r,o),status});if(r.tradeLog.length>40)r.tradeLog.shift();r.tradeOffer=null;
 }
 function score(r,p){const totals=r.criteria.map((_,k)=>sum(p.roster.map(o=>r.deck[o.index][k+2])));return {totals,score:sum(totals),items:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,scores:r.deck[o.index].slice(2),total:sum(r.deck[o.index].slice(2))}))};}
 
@@ -234,14 +258,14 @@ function revealView(r){
  return {...base,heading:step===0?'The field is set':step===1?'Midway through the competition':'The final stretch',unit:f.unit,limit,leaderboard};
 }
 
-function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,cpu:!!p.cpu,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,index:o.index,category:source(r,o.index)}))})),leader:r.leader,bid:r.bid,openingCPU:r.openingCPU??null,passed:r.passed,history:r.history, lotSize:r.lotSize||1,mysteryLot:!!r.mysteryLot,tradeOffer:r.tradeOffer?{...r.tradeOffer,giveName:r.deck[r.tradeOffer.give][0],wantName:r.deck[r.tradeOffer.want][0]}:null,tradeLog:r.tradeLog||[],item:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?{name:'Mystery '+((r.lotSize||1)>1?'bundle':'lot'),description:'Category hint: '+visibleHint(r),mystery:true}:{name:r.deck[r.round][0],description:r.deck[r.round][1],category:source(r,r.round)}):null,lotItems:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?[]:Array.from({length:r.lotSize||1},(_,j)=>({name:r.deck[r.round+j][0],description:r.deck[r.round+j][1],category:source(r,r.round+j)}))):[]};if(r.phase==='finished'){const reveal=revealView(r);if(reveal){s.reveal=reveal;const winner=r.battle?r.battle.winner:r.finale?.winner;s.series=r.series.slice();if(winner!==null&&winner!==undefined)s.series[winner]--;else s.ties=Math.max(0,s.ties-1);}else{s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;if(r.finale)s.finale=r.finale;}}return s;}
+function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,quota:r.quota||null,lotRoles:r.quota&&['auction','result'].includes(r.phase)?Array.from({length:r.lotSize||1},(_,j)=>rowRole(r,r.round+j)):[],totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,cpu:!!p.cpu,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,index:o.index,category:source(r,o.index),role:rowRole(r,o.index)}))})),leader:r.leader,bid:r.bid,openingCPU:r.openingCPU??null,passed:r.passed,history:r.history, lotSize:r.lotSize||1,mysteryLot:!!r.mysteryLot,tradeOffer:r.tradeOffer?tradeNames(r,r.tradeOffer):null,tradeLog:r.tradeLog||[],item:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?{name:'Mystery '+((r.lotSize||1)>1?'bundle':'lot'),description:'Category hint: '+visibleHint(r),mystery:true}:{name:r.deck[r.round][0],description:r.deck[r.round][1],category:source(r,r.round)}):null,lotItems:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?[]:Array.from({length:r.lotSize||1},(_,j)=>({name:r.deck[r.round+j][0],description:r.deck[r.round+j][1],category:source(r,r.round+j)}))):[]};if(r.phase==='finished'){const reveal=revealView(r);if(reveal){s.reveal=reveal;const winner=r.battle?r.battle.winner:r.finale?.winner;s.series=r.series.slice();if(winner!==null&&winner!==undefined)s.series[winner]--;else s.ties=Math.max(0,s.ties-1);}else{s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;if(r.finale)s.finale=r.finale;}}return s;}
 function action(r,i,b){
   if(['tradeOffer','tradeAccept','tradeDecline','tradeCancel','tradeFinish'].includes(b.action))trade(r,i,b);
   else if(b.action==='reveal'){const plan=revealPlan(r);if(i!==0||r.phase!=='finished'||!plan||r.revealStep===undefined||r.revealStep>=plan.total)fail('Only the host can advance an active finale.');r.revealStep++;}
   else if(b.action==='start'){if(i!==0||r.phase!=='lobby'||r.players.length!==r.settings.playerCount)fail('All configured players must join; only the host can start.');reveal(r);}
   else if(b.action==='next'){if(r.phase!=='result'||b.round!==r.round+1)fail('This round has already advanced.');if(r.round+(r.lotSize||1)===r.deck.length){if(r.settings.trading&&r.players.length>1)r.phase='trade';else{r.phase='finished';finish(r);}}else{r.round+=r.lotSize||1;reveal(r);}}
   else if(b.action==='bid'||b.action==='pass'){
-    if(!r.players[i]||r.players[i].roster.length+(r.lotSize||1)>r.settings.picks||r.phase!=='auction'||b.round!==r.round+1)fail('This auction has ended.');if(r.passed[i])fail('You already passed.');if(r.leader===i)fail('You are already the highest bidder.');
+    if(!r.players[i]||!lotEligible(r).includes(i)||r.phase!=='auction'||b.round!==r.round+1)fail('This auction has ended.');if(r.passed[i])fail('You already passed.');if(r.leader===i)fail('You are already the highest bidder.');
     if(b.action==='bid'){const amount=b.amount;if(!Number.isInteger(amount)||amount<=r.bid||amount>r.players[i].budget)fail('Enter a whole-credit bid above the current bid, within your budget.');r.openingCPU=null;r.bid=amount;r.leader=i;r.bidCount=(r.bidCount||0)+1;settle(r);}
     else{r.openingCPU=null;r.passed[i]=true;settle(r);}
   }else fail('Unknown action.');r.version++;r.last=Date.now();
@@ -249,7 +273,10 @@ function action(r,i,b){
 
 function simulateBattle(r){return window.DraftMarvelStory.run(r);}
 function finish(r){
- const id=r.categoryId==='custom'?'custom:'+itemKey(r.category):r.categoryId;const prior=new Set(r.used[id]||[]),picked=r.deck.map(x=>itemKey(x[0]));r.used[id]=r.recycled?picked.filter(x=>prior.has(x)):[...new Set([...prior,...picked])];
+ const id=r.categoryId==='custom'?'custom:'+itemKey(r.category):r.categoryId;const prior=new Set(r.used[id]||[]),picked=r.deck.map(x=>itemKey(x[0]));if(r.quota){
+ const reset=new Set(r.recycledRoles||[]),roles=new Map(pools[r.categoryId].items.map(x=>[itemKey(x[0]),window.DraftFinales.rowRole(r.categoryId,x)]));
+ r.used[id]=[...new Set([...Array.from(prior).filter(k=>!reset.has(roles.get(k))),...picked.filter(k=>!reset.has(roles.get(k))||prior.has(k))])];
+ }else r.used[id]=r.recycled?picked.filter(x=>prior.has(x)):[...new Set([...prior,...picked])];
  if(r.categoryId==='marvel')r.battle=simulateBattle(r);else if(r.settings.finale==='special')r.finale=window.DraftFinales.run(r);
  const totals=r.players.map(p=>score(r,p).score);
  const max=Math.max(...totals),top=totals.map((v,i)=>v===max?i:-1).filter(i=>i>=0);

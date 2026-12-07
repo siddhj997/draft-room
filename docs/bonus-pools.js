@@ -24,3 +24,35 @@
   ['Everyday brands',87,'Puma~puma|Under Armour~underarmour|New Balance~newbalance|Audi~audi|Honda~honda|Ford~ford|Burger King~burgerking|KFC~kfc|LG~lg|Panasonic~panasonic|Intel~intel|AMD~amd|ASUS~asus|Bose~bose|JBL~jbl|Nikon~nikon|IKEA~ikea|Target~target|eBay~ebay|PayPal~paypal|Visa~visa|Mastercard~mastercard|Uber~uber|Lyft~lyft|Airbnb~airbnb|Booking.com~bookingdotcom']
  ],slug=>[{src:'https://cdn.jsdelivr.net/npm/simple-icons@16.0.0/icons/'+slug+'.svg',file:'https://github.com/simple-icons/simple-icons/blob/16.0.0/icons/'+slug+'.svg',label:'Brand logo · Simple Icons',fit:'contain'},{src:'https://unpkg.com/simple-icons@16.0.0/icons/'+slug+'.svg',file:'https://github.com/simple-icons/simple-icons/blob/16.0.0/icons/'+slug+'.svg',label:'Brand logo · Simple Icons',fit:'contain'}]);
 })();
+
+// Primary draft positions for the former "Career edition" entries.
+(()=>{
+const groups={
+ nba:{PG:'Pete Maravich|Gary Payton|Derrick Rose|Rajon Rondo|Jrue Holiday|De\'Aaron Fox|Jamal Murray|Trae Young|LaMelo Ball|Cade Cunningham',SF:'DeMar DeRozan|Jaylen Brown',PF:'Kevin Love|Pascal Siakam|Zion Williamson|Paolo Banchero',C:'Yao Ming|Marc Gasol|Bam Adebayo|Domantas Sabonis|Chet Holmgren'},
+ wnba:{G:'Teresa Weatherspoon|Sophie Cunningham|Marina Mabrey|DiJonai Carrington',F:'Rickea Jackson',C:'Rebecca Lobo|Cameron Brink|Kamilla Cardoso'},
+ nfl:{QB:'Ben Roethlisberger|Philip Rivers|Eli Manning|Russell Wilson|Matthew Stafford|Cam Newton|Michael Vick|Andrew Luck|Jalen Hurts|Dak Prescott|Troy Aikman',RB:'Marshawn Lynch|Frank Gore',WR:'Davante Adams|Mike Evans|A.J. Brown|CeeDee Lamb|Cooper Kupp|Stefon Diggs',TE:'George Kittle|Antonio Gates|Shannon Sharpe|Jason Witten',DE:'Michael Strahan',LB:'Luke Kuechly|Bobby Wagner',CB:'Richard Sherman|Jalen Ramsey'},
+ soccer:{Midfielder:'Kaká|Mesut Özil|Jude Bellingham|Phil Foden|Rodri|Pedri|Gavi|Jamal Musiala|N\'Golo Kanté|Paul Pogba',Defender:'Giorgio Chiellini',Forward:'Francesco Totti|Robin van Persie|Thomas Müller|Wayne Rooney|Harry Kane|Bukayo Saka|Vinícius Júnior|Antoine Griezmann|Olivier Giroud|Luis Figo|Sadio Mané|Son Heung-min|Alex Morgan|Megan Rapinoe|Sam Kerr'},
+ mlb:{OF:'Joe DiMaggio|Reggie Jackson|Manny Ramirez|Vladimir Guerrero', '3B':'Adrián Beltré',C:'Joe Mauer|Josh Gibson',P:'Bob Gibson|Tom Seaver'},
+ nhl:{RW:'Teemu Selänne|Mitch Marner',C:'Joe Thornton|Jack Eichel|Connor Bedard',D:'Drew Doughty|P.K. Subban|Quinn Hughes',LW:'Matthew Tkachuk'}
+};
+groups.nba_modern=groups.nba;
+for(const [id,roles] of Object.entries(groups))for(const [pos,names] of Object.entries(roles))for(const name of names.split('|')){const row=window.DraftPools[id].items.find(x=>x[0]===name);if(row)row[1]=pos+' · peak-career edition';}
+// Supplement thin position groups so ordinary multi-team lobbies don't run out.
+const additions={
+ soccer:{Goalkeeper:'Peter Schmeichel|Lev Yashin|Oliver Kahn|Petr Čech|Edwin van der Sar|Thibaut Courtois|Alisson Becker|David de Gea|Emiliano Martínez',Defender:'Alessandro Nesta|Fabio Cannavaro|Virgil van Dijk|Rio Ferdinand|John Terry|Marcelo|Ashley Cole|Gerard Piqué|Raphaël Varane|Thiago Silva|Antonio Rüdiger|Trent Alexander-Arnold|Achraf Hakimi|Kyle Walker|Javier Zanetti|Lilian Thuram'},
+ nfl:{OT:'Anthony Muñoz|Joe Thomas|Walter Jones|Jonathan Ogden|Trent Williams|Lane Johnson|Orlando Pace|Tyron Smith',G:'John Hannah|Larry Allen|Quenton Nelson|Zack Martin',C:'Mike Webster|Dermontti Dawson|Jeff Saturday',DE:'Bruce Smith|Julius Peppers|Dwight Freeney|Richard Dent',LB:'Derrick Thomas|Junior Seau|Brian Urlacher|Patrick Willis',CB:'Darrelle Revis|Champ Bailey|Rod Woodson|Charles Woodson',S:'Ronnie Lott|Brian Dawkins|Sean Taylor'},
+ mlb:{C:'Johnny Bench|Mike Piazza|Iván Rodríguez|Carlton Fisk|Gary Carter|Roy Campanella|Yadier Molina|J.T. Realmuto', '3B':'Chipper Jones|George Brett|Mike Schmidt|Nolan Arenado',SS:'Ozzie Smith|Francisco Lindor|Corey Seager', '2B':'Rogers Hornsby|Roberto Alomar|Dustin Pedroia'},
+ nhl:{D:'Chris Chelios|Scott Niedermayer|Paul Coffey|Brian Leetch|Al MacInnis|Zdeno Chára|Duncan Keith|Roman Josi|Miro Heiskanen|Adam Fox',G:'Marc-André Fleury|Ed Belfour|Terry Sawchuk|Jacques Plante|Roberto Luongo'},
+ nba_modern:{C:'Ben Wallace|Alonzo Mourning|Dikembe Mutombo|DeAndre Jordan|Brook Lopez|Joakim Noah|DeMarcus Cousins'},
+ wnba:{C:'Tina Charles|Liz Cambage|Brittney Griner|Chamique Holdsclaw|Kara Braxton|Azura Stevens'}
+};
+for(const [id,roles] of Object.entries(additions))for(const [pos,names] of Object.entries(roles))for(const name of names.split('|')){
+ const pool=window.DraftPools[id];if(pool.items.some(x=>x[0]===name))continue;
+ // Holdsclaw is a forward, not a center.
+ const actual=name==='Chamique Holdsclaw'?'F':pos;
+ const elite=new Set('Lev Yashin|Peter Schmeichel|Oliver Kahn|Alessandro Nesta|Fabio Cannavaro|Virgil van Dijk|Javier Zanetti|Anthony Muñoz|John Hannah|Larry Allen|Bruce Smith|Ronnie Lott|Rod Woodson|Johnny Bench|Mike Schmidt|Rogers Hornsby|Iván Rodríguez|Paul Coffey|Scott Niedermayer|Terry Sawchuk|Jacques Plante|Ben Wallace|Dikembe Mutombo|Tina Charles'.split('|'));
+ const high=new Set('Petr Čech|Edwin van der Sar|Thibaut Courtois|Rio Ferdinand|John Terry|Marcelo|Ashley Cole|Gerard Piqué|Thiago Silva|Lilian Thuram|Joe Thomas|Walter Jones|Jonathan Ogden|Trent Williams|Orlando Pace|Zack Martin|Mike Webster|Dermontti Dawson|Julius Peppers|Derrick Thomas|Junior Seau|Brian Urlacher|Darrelle Revis|Champ Bailey|Charles Woodson|Brian Dawkins|Mike Piazza|Carlton Fisk|Gary Carter|Roy Campanella|Yadier Molina|Chipper Jones|George Brett|Ozzie Smith|Roberto Alomar|Chris Chelios|Brian Leetch|Al MacInnis|Zdeno Chára|Duncan Keith|Roman Josi|Marc-André Fleury|Ed Belfour|Roberto Luongo|Alonzo Mourning|Liz Cambage'.split('|'));
+ const v=elite.has(name)?[97,96,98,97,96]:high.has(name)?[95,94,96,95,94]:[92,93,94,92,93];
+ pool.items.push([name,actual+' · peak-career edition',...v]);
+}
+})();

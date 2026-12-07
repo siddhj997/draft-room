@@ -109,7 +109,6 @@ const moves={
 "Black Panther — Shuri":["channels stored energy through her Black Panther suit and closes on @","absorbs impacts and uses her suit's technology"],
 "Captain Marvel — Endgame":["accelerates into a photon-charged rush toward @ and follows with a cosmic burst","holds her position with photon-enhanced endurance"]
 };
-const base=[0,1,2.5,6,14,34];
 const total=a=>a.reduce((s,v)=>s+v,0);
 const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
 const replace=(str,n)=>str.split('@').join(n);
@@ -140,7 +139,7 @@ function run(r){
   if(!profile||!move)throw Error('Missing screen-character story profile: '+name);
   const [power,versatility,durability,strategy,teamwork]=row.slice(2);
   const rating=power*.34+versatility*.22+durability*.20+strategy*.14+teamwork*.10;
-  return {name,side,tier:profile.tier,kind:profile.kind,power,versatility,durability,strategy,teamwork,rating,base:base[profile.tier]*(.6+rating/160)*({"Infinity Ultron":1.30,"Strange Supreme":1.18,"Thanos — six Stones":1.13,"Dormammu":1.10,"The Watcher":1.04,"Loki — God of Stories":1.06,"Scarlet Witch":1.07,"Dark Phoenix":1.05}[name]||1),move,price:o.price,active:true,stamina:1,uses:0,elims:0,assists:0,impact:0};
+  return {name,side,tier:profile.tier,kind:profile.kind,power,versatility,durability,strategy,teamwork,rating,base:window.DraftMarvelPower(row),move,price:o.price,active:true,stamina:1,uses:0,elims:0,assists:0,impact:0};
  }));
  const people=teams.flat(),initial=people.length,live=()=>people.filter(x=>x.active),liveSides=()=>teams.map((t,i)=>t.some(x=>x.active)?i:-1).filter(x=>x>=0);
  const teamName=x=>r.players[x.side].name,events=[],out=[],rescueCount=teams.map(()=>0);let allianceCount=0,scene=0,lastPact=-99,previousActor=null;
@@ -235,9 +234,9 @@ function run(r){
    if(a.side===b.side)continue;
    const ok=solo(a,b),allies=teams[a.side].filter(x=>x.active),g=ok?null:group(a,b,allies);
    if(!ok&&!g)continue;
-   const close=5-Math.abs(a.tier-b.tier),edge=affinity(a,b),difficulty=Math.min(2,Math.abs(Math.log((ok?attack(a,b):g.force)/defend(b))));
+   const close=6-Math.abs(a.tier-b.tier),edge=affinity(a,b),difficulty=Math.min(2,Math.abs(Math.log((ok?attack(a,b):g.force)/defend(b))));
    // In a large battle, opening encounters favor comparable fighters. Heavier powers enter later.
-   const early=progress<.40?(5-b.tier)*3.3:progress<.78?(5-b.tier)*2.1:(5-b.tier)*1.4;
+   const early=progress<.40?(6-b.tier)*3.3:progress<.78?(6-b.tier)*2.1:(6-b.tier)*1.4;
    const freshness=Math.max(0,3-a.uses*.8);
    const spotlight=initial>=8&&scene>=2&&scene<Math.max(4,initial*.36)&&a===apex&&a.tier>=4&&!a.elims&&b.tier>=3?10:0;
    const value=early+close*1.9+freshness+spotlight+(rival(a,b)?6:0)+(edge-1)*9-difficulty*.6-(a===previousActor?2:0)+(g?1.2:0)+rng()*.65;
@@ -285,6 +284,7 @@ function run(r){
   if(a.name==='Infinity Ultron'&&b.name==='Thanos — six Stones')return 'Thanos raises the Gauntlet, but Ultron strikes before he can coordinate its power. Space folds around the Titan and the competing Infinity energies clash. Ultron forces Thanos out of the battle.';
   if(a.name==='Infinity Ultron'&&b.name==='Thanos — no Stones')return 'Thanos advances with his double-edged weapon, but this time he has no Gauntlet. Ultron uses the Space Stone to deny him a direct approach, then deploys the Power Stone. The Titan cannot match six Infinity Stones without his own and is removed from the fight.';
   if(a.name==='Hela'&&b.name.startsWith('Thor'))return b.name+' calls down lightning, but Hela conjures blade after blade and forces him away from his footing. The sustained pressure makes it impossible for Thor to hold his position. He is forced out of contention.';
+  if(a.name==='Galactus'&&b.name==='Scarlet Witch')return 'Wanda bends reality in a crimson hex, but Galactus operates at an entirely different cosmic scale. His overwhelming energy breaks the local distortion and forces Wanda outside the arena. Her magic is formidable; it is not unlimited.';
   if(a.name==='Scarlet Witch'&&b.name==='Doctor Strange')return 'Strange attempts to close a golden portal before Wanda can reach him. Her chaos magic bends the space around the spell, denying him the exit he was counting on. The sorcerer is sealed outside the fight.';
   if(a.name==='Scarlet Witch'&&b.name==='Agatha Harkness')return 'Agatha reaches for Wanda’s magic, hoping to absorb it. Wanda changes the space around her with a hex instead of allowing an uninterrupted energy exchange; the witch loses her opening and is forced out.';
   if(a.name==='Dark Phoenix'&&b.name.startsWith('Captain Marvel'))return 'Carol charges straight at Jean in a burst of photon energy. The Phoenix catches her in a telekinetic field, stopping her momentum before her photon burst can break through. Captain Marvel is forced out.';

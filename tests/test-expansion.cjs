@@ -27,10 +27,10 @@ function wire(r,net,i,b){
   }
   assert(r.players.every(p=>p.roster.length===4&&p.budget>=0));assert.equal(r.history.reduce((n,h)=>n+h.size,0),16);
   if(cfg.trading){
-   assert.equal(r.phase,'trade');assert(!E.view(r,2).results);const net={},give=r.players[2].roster[0].index,want=r.players[3].roster[0].index,before=r.players.map(p=>p.budget);
-   wire(r,net,2,{action:'tradeOffer',to:3,give,want,credits:2});assert(r.tradeOffer);assert.throws(()=>E.action(r,0,{action:'tradeAccept',offerId:r.tradeOffer.id}));
-   wire(r,net,3,{action:'tradeAccept',offerId:r.tradeOffer.id});assert(r.players[2].roster.some(x=>x.index===want));assert.equal(r.players[2].budget,before[2]-2);assert.equal(r.players[3].budget,before[3]+2);
-   wire(r,net,2,{action:'tradeOffer',to:3,give:want,want:give,credits:-1});wire(r,net,2,{action:'tradeCancel',offerId:r.tradeOffer.id});assert.equal(r.tradeOffer,null);
+   assert.equal(r.phase,'trade');assert(!E.view(r,2).results);const net={},give=r.players[2].roster.slice(0,2).map(x=>x.index),want=r.players[3].roster.slice(0,2).map(x=>x.index),before=r.players.map(p=>p.budget);
+   wire(r,net,2,{action:'tradeOffer',to:3,give,want});assert(r.tradeOffer);assert.throws(()=>E.action(r,0,{action:'tradeAccept',offerId:r.tradeOffer.id}));
+   wire(r,net,3,{action:'tradeAccept',offerId:r.tradeOffer.id});assert(want.every(k=>r.players[2].roster.some(x=>x.index===k)));assert.deepEqual(r.players.map(p=>p.budget),before);
+   wire(r,net,2,{action:'tradeOffer',to:3,give:want,want:give});wire(r,net,2,{action:'tradeCancel',offerId:r.tradeOffer.id});assert.equal(r.tradeOffer,null);
    assert.throws(()=>E.action(r,3,{action:'tradeFinish'}));E.action(r,0,{action:'tradeFinish'});counts.trades++;
   }
   assert.equal(r.phase,'finished');assert.equal(r.players.flatMap(p=>p.roster).length,new Set(r.players.flatMap(p=>p.roster).map(x=>x.index)).size);
