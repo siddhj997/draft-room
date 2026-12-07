@@ -106,7 +106,8 @@ function cpuMove(r){
  // CPU uses the visible name/description, available credits and auction pressure, never hidden item ratings.
  const [name,description]=r.mysteryLot?['Mystery lot',visibleHint(r)]:r.deck[r.round];let hash=2166136261;for(const c of name+' '+description+' '+p.seat)hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
  const size=r.lotSize||1,difficulty=r.settings.cpuDifficulty||'medium',hard=difficulty==='hard',easy=difficulty==='easy';
- const appetite=r.mysteryLot?.95:.63+(hash%101)/100*1.1,style=[.86,1,1.18][p.temperament??1],progress=(r.round+1)/r.deck.length;
+ const needed=roleNeed(r,p.roster,Array.from({length:size},(_,j)=>r.round+j)),needFactor=r.quota?(needed===1?1.18:needed===0?(.48+(hard?.12:0)):.83):1;
+ const appetite=(r.mysteryLot?.95:.63+(hash%101)/100*1.1)*needFactor,style=[.86,1,1.18][p.temperament??1],progress=(r.round+1)/r.deck.length;
  const base=p.budget/Math.max(1,left)*size,reserve=Math.min(p.budget,Math.max(0,left-size));
  // Hard opponents budget around remaining opportunities and opponents' resources, avoiding unnecessary overpayment.
  const open=lotEligible(r).filter(j=>j!==i&&!r.passed[j]),rival=Math.max(0,...open.map(j=>r.players[j].budget)),scarce=left/Math.max(1,r.deck.length-r.round);
@@ -141,11 +142,13 @@ function visibleHint(r){
  }).join(' / ');
 }
 const rowRole=(r,index)=>r.quota?window.DraftFinales.rowRole(r.categoryId,r.deck[index]):null;
-function fits(r,roster,indices=[]){
- if(roster.length+indices.length>r.settings.picks)return false;
- if(!r.quota)return true;
- const roles={};for(const index of [...roster.map(x=>x.index),...indices]){const role=rowRole(r,index);roles[role]=(roles[role]||0)+1;if(roles[role]>(r.quota[role]||0))return false;}
- return true;
+function fits(r,roster,indices=[]){return roster.length+indices.length<=r.settings.picks;}
+// A role target is a suggested lineup, never a bidding or trading restriction.
+function roleNeed(r,roster,indices){
+ if(!r.quota)return 1;
+ const before=Object.fromEntries(Object.keys(r.quota).map(k=>[k,roster.filter(x=>rowRole(r,x.index)===k).length]));
+ let useful=0;for(const i of indices){const k=rowRole(r,i);if((before[k]||0)<(r.quota[k]||0))useful++;before[k]=(before[k]||0)+1;}
+ return useful/Math.max(1,indices.length);
 }
 function lotEligible(r,size=r.lotSize||1){const indices=Array.from({length:size},(_,j)=>r.round+j);return eligible(r).filter(i=>fits(r,r.players[i].roster,indices));}
 function award(r,winner,price,reason){
@@ -179,14 +182,15 @@ function trade(r,i,b){
   const to=b.to,give=Array.isArray(b.give)?b.give:[b.give],want=Array.isArray(b.want)?b.want:[b.want];
   if(!Number.isInteger(to)||to===i||!r.players[to]||give.length<1||give.length>2||give.length!==want.length||new Set(give).size!==give.length||new Set(want).size!==want.length||give.some(x=>!Number.isInteger(x)||!r.players[i].roster.some(y=>y.index===x))||want.some(x=>!Number.isInteger(x)||!r.players[to].roster.some(y=>y.index===x)))fail('Select one or two picks from each roster, in equal numbers.');
   const a=r.players[i],bot=r.players[to],incoming=a.roster.filter(x=>give.includes(x.index)),outgoing=bot.roster.filter(x=>want.includes(x.index)),newA=swapRoster(a.roster,give,outgoing),newB=swapRoster(bot.roster,want,incoming);
-  if(!fits(r,newA)||!fits(r,newB))fail('Sports trades must preserve both teams’ position requirements.');
+  if(!fits(r,newA)||!fits(r,newB))fail('Trades must preserve roster size.');
   r.tradeOffer={from:i,to,give,want,id:r.version+1};
   if(bot.cpu){
    // Public information only: market prices, roster composition and individual preferences.
    const preference=x=>{let h=2166136261;for(const c of r.deck[x][0]+bot.seat)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return (h%101)/100;};
    const diversity=rs=>new Set(rs.map(x=>{const row=r.deck[x.index];return r.categoryId==='superpowers'?(window.DraftPowerProfiles?.[row[0]]?.role||row[1]):r.categoryId==='marvel'?(window.DraftMarvelProfiles?.[row[0]]?.kind||row[1]):row[1].split(' · ')[0];})).size;
    const market=rs=>sum(rs.map(x=>Math.min(x.price,r.settings.credits/r.settings.picks*2)*.3+preference(x.index)*2));
-   const margin=market(incoming)-market(outgoing)+(diversity(newB)-diversity(bot.roster))*1.3;
+   const fit=rs=>r.quota?window.DraftFinales.lineupFit(r.categoryId,rs.map(x=>rowRole(r,x.index))).penalty:0;
+   const margin=market(incoming)-market(outgoing)+(diversity(newB)-diversity(bot.roster))*.6+(fit(bot.roster)-fit(newB))*2;
    resolveTrade(r,margin>=(r.settings.cpuDifficulty==='hard'?.65:r.settings.cpuDifficulty==='easy'?-.8:-.15)?'accepted':'declined');
   }
  }else if(b.action==='tradeAccept'||b.action==='tradeDecline'||b.action==='tradeCancel'){
@@ -209,7 +213,7 @@ function resolveTrade(r,status){
  }
  r.tradeLog.push({...tradeNames(r,o),status});if(r.tradeLog.length>40)r.tradeLog.shift();r.tradeOffer=null;
 }
-function score(r,p){const totals=r.criteria.map((_,k)=>sum(p.roster.map(o=>r.deck[o.index][k+2])));return {totals,score:sum(totals),items:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,scores:r.deck[o.index].slice(2),total:sum(r.deck[o.index].slice(2))}))};}
+function score(r,p){const totals=r.criteria.map((_,k)=>sum(p.roster.map(o=>r.deck[o.index][k+2])));const fit=r.quota?window.DraftFinales.lineupFit(r.categoryId,p.roster.map(o=>rowRole(r,o.index))):null,rawScore=sum(totals),deduction=fit?Math.round(fit.penalty*p.roster.length*r.criteria.length):0;return {totals,rawScore,score:rawScore-deduction,lineupPenalty:deduction,missingRoles:fit?.missing||[],items:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,scores:r.deck[o.index].slice(2),total:sum(r.deck[o.index].slice(2))}))};}
 
 function revealPlan(r){
  if(r.battle?.storyVersion&&Array.isArray(r.battle.chapters))return {kind:'battle',total:r.battle.chapters.length+1,chapters:r.battle.chapters};

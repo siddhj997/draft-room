@@ -4,6 +4,7 @@
 // Keep character power tiers and type matchups separate from these draft ratings.
 (()=>{
  for(const [id,pool] of Object.entries(window.DraftPools)){
+  if(id.startsWith("music")&&window.DraftMusicNotes)continue;
   if(id==="movies"&&window.DraftFilmNotes){
    const w=[.40,.25,.10,.20,.05],raw=pool.items.map(x=>x.slice(2,7).reduce((a,v,i)=>a+v*w[i],0)),lo=Math.min(...raw),hi=Math.max(...raw);
    pool.items.forEach((x,j)=>{const center=91+6*(raw[j]-lo)/(hi-lo);const v=x.slice(2,7).map(n=>Math.max(88,Math.min(99,Math.round(center+(n-raw[j])*.10))));x.splice(2,5,...v);});continue;

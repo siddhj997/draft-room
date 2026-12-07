@@ -19,15 +19,21 @@ function role(id,x){
  else if(id==='nhl'){if(d==='g')return 'goalie';if(d==='d')return 'defense';if(/^(c|rw|lw)$/.test(d))return 'forward';}
  return 'flex';
 }
-function profile(id,t){const v=Array.from({length:5},(_,i)=>avg(t.items.map(x=>x.v[i]))),roles=t.items.map(x=>role(id,x)),known=roles.filter(x=>x!=='flex'),div=new Set(known).size,expected=quota(id,t.items.length),desired=Math.min(t.items.length,expected?Object.keys(expected).length:3),balance=expected&&Object.entries(expected).every(([k,n])=>known.filter(v=>v===k).length===n)?100:desired<=1?100:known.length<2?80:clamp(70+30*Math.min(1,div/desired)-Math.max(0,Math.max(...known.map(k=>known.filter(z=>z===k).length))/known.length-.65)*35,60,100);
- return {v,roles,balance:round(balance),rating:Math.round((avg(v)*.86+(88+(balance-60)*11/40)*.14)*100)/100,strength:avg(v)*.86+(88+(balance-60)*11/40)*.14,coverage:known.length};
+function lineupFit(id,roles){
+ const expected=quota(id,roles.length);if(!expected)return {missing:[],penalty:0,balance:100};
+ const missing=Object.entries(expected).flatMap(([k,n])=>Array(Math.max(0,n-roles.filter(v=>v===k).length)).fill(k));
+ return {missing,penalty:Math.min(4,missing.length*1.25),balance:Math.round(100*(roles.length-missing.length)/Math.max(1,roles.length))};
+}
+function profile(id,t){
+ const v=Array.from({length:5},(_,i)=>avg(t.items.map(x=>x.v[i]))),roles=t.items.map(x=>role(id,x)),fit=lineupFit(id,roles),strength=avg(v)-fit.penalty;
+ return {v,roles,balance:fit.balance,rating:Math.round(strength*100)/100,strength,coverage:roles.filter(x=>x!=='flex').length,missing:fit.missing,penalty:fit.penalty};
 }
 function pick(items,weights,rng){let x=rng()*sum(weights);for(let i=0;i<items.length;i++){x-=weights[i];if(x<0)return i;}return items.length-1;}
 function summary(a,b,sa,sb,periods,names){const win=sa>sb?a:b,margin=Math.abs(sa-sb);let text=win.name+' prevailed by '+margin+'.';if(periods.length>1){const h=periods[0],lead=h[0]===h[1]?null:h[0]>h[1]?a:b;if(lead&&lead.i!==win.i)text+=' '+win.name+' recovered from an early deficit.';}return text;}
 function match(id,a,b,rng){
  const pa=profile(id,a),pb=profile(id,b),p=[pa,pb],t=[a,b],score=[0,0],periods=[],logs=[],box=t.map(x=>x.items.map(z=>({name:z.name,points:0,assists:0,rebounds:0,shots:0,goals:0,saves:0,hits:0,runs:0,strikeouts:0,td:0,fg:0,sets:0,wins:0})));
  const choose=(s,k=0)=>pick(t[s].items,t[s].items.map(x=>Math.max(1,x.v[k]-45)),rng);
- const strength=(s,k)=>p[s].v[k]+(p[s].balance-80)*.13;
+ const strength=(s,k)=>p[s].v[k]-p[s].penalty;
  const add=(s,n)=>{score[s]+=n;};
  const segment=(before)=>periods.push([score[0]-before[0],score[1]-before[1]]);
  let unit='',columns=[],recap='';
@@ -71,7 +77,7 @@ function fixedMatch(id,a,b,rng){
  m.winner=a.i;m.mvp=[...a.items].sort((x,y)=>y.rating-x.rating)[0].name;m.recap=a.name+' wins the calibrated matchup on its higher roster rating.';return m;
 }
 function tournament(id,ts,rng){const profiles=ts.map(t=>profile(id,t)),seed=ts.map(t=>t.i).sort((a,b)=>profiles[b].strength-profiles[a].strength||Math.max(...ts[b].items.map(x=>x.rating))-Math.max(...ts[a].items.map(x=>x.rating))||ts[a].items.map(x=>x.name).sort().join('|').localeCompare(ts[b].items.map(x=>x.name).sort().join('|'))),matches=[],out=[],stages=[];let active=[...seed],size=2**Math.ceil(Math.log2(active.length)),round=1;
- while(active.length>1){const bye=Math.max(0,size-active.length),next=active.slice(0,bye),pair=active.slice(bye),stage={name:active.length===2?'Final':active.length<=4?'Semifinals':'Round '+round,byes:next.slice(),matches:[]};while(pair.length){const a=pair.shift(),b=pair.pop();if(b===undefined){next.push(a);break;}const m=fixedMatch(id,ts[a],ts[b],rng);const w=profiles[m.winner],other=profiles[m.winner===a?b:a],labels=window.DraftPools[id]?.criteria||[];const edges=w.v.map((v,k)=>({label:labels[k],gap:v-other.v[k]})).filter(x=>x.gap>0).sort((x,y)=>y.gap-x.gap).slice(0,2);m.recap+=' The winning roster’s pre-match modeled strength was '+w.rating+' versus '+other.rating+'. '+(edges.length?'Key rating edges: '+edges.map(x=>x.label+' (+'+(Math.round(x.gap*10)/10)+')').join(', ')+'. ':'')+(w.balance>other.balance?'Its role balance also helped. ':'')+'Match standout: '+m.mvp+'.';stage.matches.push(matches.length);matches.push(m);next.push(m.winner);out.push({i:m.winner===a?b:a,stage:round,margin:Math.abs(m.score[0]-m.score[1])});}stages.push(stage);active=next.sort((a,b)=>seed.indexOf(a)-seed.indexOf(b));size/=2;round++;}
+ while(active.length>1){const bye=Math.max(0,size-active.length),next=active.slice(0,bye),pair=active.slice(bye),stage={name:active.length===2?'Final':active.length<=4?'Semifinals':'Round '+round,byes:next.slice(),matches:[]};while(pair.length){const a=pair.shift(),b=pair.pop();if(b===undefined){next.push(a);break;}const m=fixedMatch(id,ts[a],ts[b],rng);const w=profiles[m.winner],other=profiles[m.winner===a?b:a],labels=window.DraftPools[id]?.criteria||[];const edges=w.v.map((v,k)=>({label:labels[k],gap:v-other.v[k]})).filter(x=>x.gap>0).sort((x,y)=>y.gap-x.gap).slice(0,2);m.recap+=' The winning roster’s pre-match modeled strength was '+w.rating+' versus '+other.rating+'. '+(edges.length?'Key rating edges: '+edges.map(x=>x.label+' (+'+(Math.round(x.gap*10)/10)+')').join(', ')+'. ':'')+(w.penalty||other.penalty?'Lineup adjustment: '+ts[m.winner].name+' '+(w.missing.length?'played out of position at '+w.missing.join(', ')+' (−'+w.penalty+' strength)':'had its ideal lineup')+'; '+ts[m.winner===a?b:a].name+' '+(other.missing.length?'played out of position at '+other.missing.join(', ')+' (−'+other.penalty+' strength)':'had its ideal lineup')+'. ':'')+'Match standout: '+m.mvp+'.';stage.matches.push(matches.length);matches.push(m);next.push(m.winner);out.push({i:m.winner===a?b:a,stage:round,margin:Math.abs(m.score[0]-m.score[1])});}stages.push(stage);active=next.sort((a,b)=>seed.indexOf(a)-seed.indexOf(b));size/=2;round++;}
  const ranking=seed.slice();
  return {kind:'tournament',title:title(id),winner:active[0],ranking,matches,stages,profiles,metric:'Match wins',mvp:matches.at(-1).mvp};
 }
@@ -96,7 +102,7 @@ function tags(id,x){const d=x.desc.toLowerCase(),n=x.name.toLowerCase();if(id.st
 const categoryWeights={movies:[40,25,10,20,5],tv:[30,25,15,20,10],games:[30,20,20,15,15],properties:[22,18,25,25,10],destinations:[25,25,20,20,10],activities:[30,20,25,15,10],cars:[25,20,15,25,15],resorts:[25,20,25,20,10],foods:[35,20,15,10,20],parks:[30,25,20,20,5],scenic:[30,20,20,20,10],flags:[30,25,20,10,15],brands:[20,30,20,20,10]};
 function collection(id,ts,rng){
  const music=id.startsWith('music'),criteria=window.DraftPools[id]?.criteria||['Quality','Cohesion','Variety','Replayability','Impact'],labels=music?[...criteria,'Playlist cohesion','Artist & genre variety']:criteria;
- const itemWeights=music?[30,25,20,15,10]:categoryWeights[id]||[20,20,20,20,20],weights=music?[24,20,16,12,8,10,10]:itemWeights;
+ const itemWeights=music?(window.DraftMusicWeights||[20,15,25,25,15]):categoryWeights[id]||[20,20,20,20,20],weights=music?[...itemWeights.map(x=>Math.round(x*9)/10),5,5]:itemWeights;
  const weighted=(v,w=weights)=>sum(v.map((x,i)=>x*w[i]/100));
  function playlist(t){
   const tag=t.items.map(x=>tags(id,x)),n=t.items.length,known=tag.filter(x=>x.length),unique=new Set(known.flat()),artists=new Set(t.items.map(x=>x.name.split(' — ').at(-1).toLowerCase())).size;
@@ -104,7 +110,7 @@ function collection(id,ts,rng){
   const cohesion=pairs?80+17*shared/pairs:85,diversity=n===1?90:known.length<2?85:clamp(72+25*Math.min(1,unique.size/Math.min(n,4)),0,100);
   return [88+(cohesion-72)*11/25,88+(.6*diversity+.4*(72+25*artists/n)-72)*11/25];
  }
- const entries=ts.flatMap(t=>t.items.map(x=>({team:t.i,name:x.name,values:x.v,total:Math.round(weighted(x.v,itemWeights)*100)/100,note:id==='movies'?window.DraftFilmNotes?.[x.name]||x.desc:''}))).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
+ const entries=ts.flatMap(t=>t.items.map(x=>({team:t.i,name:x.name,values:x.v,total:Math.round(weighted(x.v,itemWeights)*100)/100,note:id==='movies'?window.DraftFilmNotes?.[x.name]||x.desc:music?window.DraftMusicNotes?.[x.name]||'':''}))).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
  const rows=ts.map(t=>{const v=criteria.map((_,i)=>avg(t.items.map(x=>x.v[i])));if(music)v.push(...playlist(t));const total=round(weighted(v));return {i:t.i,values:v.map(round),total};}).sort((a,b)=>b.total-a.total||a.i-b.i);
  const awards=criteria.map((_,k)=>entries.slice().sort((a,b)=>b.values[k]-a.values[k]||b.total-a.total||a.name.localeCompare(b.name)).map(x=>({team:x.team,name:x.name,value:x.values[k],note:x.note})).filter((x,i,a)=>x.value===a[0].value));
  const winner=rows[0].total===rows[1].total?null:rows[0].i;
@@ -114,12 +120,12 @@ function collection(id,ts,rng){
  const stars=entries.filter(x=>x.team===w.i).slice(0,2);
  return ts[w.i].name+' wins by '+round(w.total-runner.total)+' points over '+ts[runner.i].name+'. '+(positive.length?'The biggest weighted advantages were '+positive.map(x=>x.label+' (+'+round(x.delta)+')').join(', ')+'. ':'')+(negative?'The runner-up was stronger in '+negative.label+'; that did not offset the other advantages. ':'')+'Leading picks: '+stars.map(x=>x.name+' ('+x.total.toFixed(2)+'/100)').join(', ')+'.';
  })();
- const model=id==='movies'?'Closely balanced film-by-film editorial draft ratings: story, performances and lasting film impact make up 85%, with entertainment, influence and replay value accounting for the rest. Voice performances are judged on their own merits; popularity is not a proxy for craft.':music?'Closely balanced individual song criteria carry 80% of the team score; playlist cohesion and artist/genre variety carry 20%. Genre metadata gaps receive a neutral estimate.':'Each pick is judged on five closely balanced criteria. Team score is the average of weighted individual scores; no price, fame-only bonus, or random upset is applied.';
+ const model=id==='movies'?'Closely balanced film-by-film editorial draft ratings: story, performances and lasting film impact make up 85%, with entertainment, influence and replay value accounting for the rest. Voice performances are judged on their own merits; popularity is not a proxy for craft.':music?'Research-informed editorial ratings for a US high-school audience: song craft, replay appeal, current recognition and lasting cultural reach carry 90%; playlist cohesion and variety carry 10%. Ratings are not measured teen votes.':'Each pick is judged on five closely balanced criteria. Team score is the average of weighted individual scores; no price, fame-only bonus, or random upset is applied.';
  return {kind:'collection',version:2,title:title(id),winner,ranking:rows.map(x=>x.i),rows,labels,weights,awards,entries,reason,model,metric:'Weighted score / 100'};
 }
 function run(r){const id=r.categoryId,ts=teams(r),rng=seeded(r.commitment);if(id==='superpowers')return window.DraftPowerFinale.run(r);if(window.DraftCharacterFinales?.title(id))return window.DraftCharacterFinales.run(r);if(id==='f1'||id==='golf')return race(id,ts,rng);if(sport(id))return tournament(id,ts,rng);if(title(id)&&id!=='marvel')return collection(id,ts,rng);return null;}
 const templates={nba:['guard','forward','center','guard','forward'],nba_modern:['guard','forward','center','guard','forward'],wnba:['guard','forward','center','guard','forward'],nfl:['quarterback','receiver','running back','defense','tight end','line','defense','receiver','defense','line'],soccer:['attack','midfield','defense','keeper','defense','midfield','attack','defense','midfield','attack'],mlb:['pitcher','infield','outfield','catcher','infield','outfield','infield','outfield','infield','pitcher'],nhl:['forward','defense','goalie','forward','defense','forward','forward','defense','forward','defense']};
 function quota(id,picks){const t=templates[id];if(!t)return null;const q={};for(let i=0;i<picks;i++){const k=t[i%t.length];q[k]=(q[k]||0)+1;}return q;}
 const rowRole=(id,row)=>role(id,{name:row[0],desc:row[1]});
-return {title,run,profile,quota,rowRole};
+return {title,run,profile,quota,rowRole,lineupFit};
 })();
