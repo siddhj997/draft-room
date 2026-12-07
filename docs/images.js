@@ -12,6 +12,15 @@ window.DraftImages=(()=>{
   if(category==='marvel'){const actor=actors[name],show=(desc||'').split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'');return actor?{titles:[actor,actor.replace('’',"'"),actor+' (actor)'],label:'Screen performer · '+actor}:show?{titles:[show,show+' (film)',show+' (TV series)'],label:'Screen adaptation reference · '+show}:null;}
   if(category==='properties'||category==='activities'){const match=places.find(([pattern])=>new RegExp(pattern,'i').test(name))||[['','Ancient monument'],['','Photography'],['','Overwater bungalow'],['','Fireworks'],['','Restaurant']][['Private Ancient Wonders Tour','Scenic Photography Tour','Luxury Overwater Bungalow Stay','Disney Fireworks Show','Rooftop Dinner with Skyline Views'].indexOf(name)];if(!match)return null;return {titles:[match[1]],label:(category==='properties'?'Location reference (imaginary property)':'Experience reference')+' · '+match[1]};}
   if(category==='destinations'){const short=name.split(',')[0];return {titles:[name,short],label:'Destination reference'};}
+  if(category==='pokemon')return {titles:[name+' (Pokémon)',name],label:'Pokémon reference'};
+  if(category==='anime')return {titles:[name+' (character)',name],label:'Character reference'};
+  if(category==='dc')return {titles:[name+' (DC Comics)',name+' (character)',name],label:'DC character reference'};
+  if(category==='starwars')return {titles:[name+' (Star Wars)',name],label:'Star Wars character reference'};
+  if(category==='cars')return {titles:[name],label:'Vehicle reference'};
+  if(category==='tv')return {titles:[name,name+' (TV series)'],label:'Television series reference'};
+  if(category==='resorts')return {titles:[name.replaceAll('’',"'"),name,name+' (hotel)'],label:'Resort reference'};
+  if(category==='parks')return {titles:[name.replaceAll('’',"'"),name,name+' (theme park)'],label:'Theme park reference'};
+  if(category==='foods')return {titles:[name,name+' (food)'],label:'Food reference'};
   if(category==='movies')return {titles:[name+' (film)',name,name+' (2010 film)'],label:'Film reference'};
   if(category==='games')return {titles:[name+' (video game)',name],label:'Game reference'};
   if(sports[category])return {titles:[name,name+' ('+sports[category]+')'],label:'Athlete reference'};
@@ -30,7 +39,7 @@ window.DraftImages=(()=>{
   try{const r=await fetch(url,{signal:controller.signal});return r.ok?await r.json():null;}catch{return null;}finally{clearTimeout(timer);}
  }
  async function wiki(titles,label,kind=''){
-  const url=new URL('https://en.wikipedia.org/w/api.php');url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',titles:[...new Set(titles)].join('|'),prop:'pageimages|pageprops|pageterms',wbptterms:'description',piprop:'thumbnail|name',pithumbsize:'480',pilicense:['movies','games','song'].includes(kind)?'any':'free'});
+  const url=new URL('https://en.wikipedia.org/w/api.php');url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',titles:[...new Set(titles)].join('|'),prop:'pageimages|pageprops|pageterms',wbptterms:'description',piprop:'thumbnail|name',pithumbsize:'480',pilicense:['movies','games','song','tv','character','pokemon'].includes(kind)?'any':'free'});
   const d=await json(url),pages=d?.query?.pages||[], redirects=d?.query?.redirects||[];
   const candidates=[];
   for(const title of titles){
@@ -40,6 +49,12 @@ window.DraftImages=(()=>{
    const detail=[p.title,...(p.terms?.description||[])].join(' ');
    if(kind==='movies'&&!/film|movie|cinema/i.test(detail))continue;
    if(kind==='games'&&!/video game|game series|computer game/i.test(detail))continue;
+   if(kind==='tv'&&!/television|tv series|sitcom|series|miniseries|animated/i.test(detail))continue;
+   if(kind==='character'&&!/character|fictional|superhero|supervillain|star wars|anime|manga|dragon ball|naruto|comics/i.test(detail))continue;
+   if(kind==='pokemon'&&!/pokémon|pokemon/i.test(detail))continue;
+   if(kind==='cars'&&!/car|automobile|vehicle|supercar|sports car/i.test(detail))continue;
+   if(kind==='resorts'&&!/hotel|resort|lodg/i.test(detail))continue;
+   if(kind==='parks'&&!/amusement|theme park|water park|resort/i.test(detail))continue;
    if(kind==='song'&&!/song|single|track/i.test(detail))continue;
    if(kind==='athlete'&&!/player|athlete|racing|driver|golfer|footballer|tennis|basketball|baseball|hockey/i.test(detail))continue;
    if(kind==='artist'&&!/singer|rapper|band|musician|group|artist|duo|producer|composer/i.test(detail))continue;
@@ -48,12 +63,20 @@ window.DraftImages=(()=>{
   return candidates;
  }
  async function query(category,name,desc){
+  if(category==='pokemon'){
+   const slug=name.toLowerCase().replace(/[^a-z0-9-]/g,'');
+   const p=await json('https://pokeapi.co/api/v2/pokemon/'+encodeURIComponent(slug));
+   const artwork=p?.sprites?.other?.['official-artwork']?.front_default;
+   if(artwork?.startsWith('https://raw.githubusercontent.com/PokeAPI/sprites/'))return [{src:artwork,file:'https://pokeapi.co/api/v2/pokemon/'+slug,label:'Pokémon artwork via PokéAPI'}];
+  }
   const spec=category==='marvel'?{titles:[desc.split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'')+' (film)',desc.split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'')],label:'Screen adaptation reference (not character portrait)'}:info(category,name,desc);
   if(!spec)return [];
-  const kind=category.startsWith('music')?'artist':sports[category]?'athlete':['movies','games'].includes(category)?category:'';
+  const kind=category.startsWith('music')?'artist':sports[category]?'athlete':['movies','games','tv','cars','resorts','parks','pokemon'].includes(category)?category:['anime','dc','starwars'].includes(category)?'character':'';
   const candidates=await wiki(spec.titles,spec.label,kind);
   // A real source can still be temporarily unavailable; retry failures on the next visit.
-  return candidates;
+  if(candidates.length)return candidates;
+  if(category==='anime')return wiki([desc,desc+' (TV series)'],'Series reference (not character portrait)','tv');
+  return [];
  }
  function fallback(el,category,name,desc,compact=false){
   const card=document.createElement('div');card.className='art-card art-'+category.replace(/[^a-z0-9_-]/gi,'')+(compact?' compact':'');
@@ -62,7 +85,7 @@ window.DraftImages=(()=>{
   const symbol=document.createElement('div');symbol.className='art-symbol';symbol.textContent=compact?name.split(/[\s—]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase():iconFor(category,name);
   const t=document.createElement('div');t.className='art-name';t.textContent=compact?'':name;
   const d=document.createElement('div');d.className='art-description';d.textContent=compact?'':String(desc||'').split(' · ')[0];
-  const label=document.createElement('div');label.className='art-credit';label.textContent=compact?'':'Illustrated placeholder · no reference photo available';
+  const label=document.createElement('div');label.className='art-credit';label.textContent=compact?'':'Reference image unavailable';
   card.append(symbol,t,d,label);el.replaceChildren(card);el.hidden=false;
  }
  function renderReference(el,result,name,compact){

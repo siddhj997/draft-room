@@ -10,7 +10,7 @@ const fail=(msg,status=400)=>{const e=new Error(msg);e.status=status;throw e};
 const clean=(s,n=24)=>String(s??'').trim().slice(0,n);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 function player(name,credits=20,seat=randomHex(8)){return {name,seat,token:randomHex(24),budget:credits,roster:[]};}
-function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(b.picks??5),credits:Number(b.credits??20)};for(const [k,min,max] of [['playerCount',2,12],['picks',1,10],['credits',1,1000]])if(!Number.isInteger(s[k])||s[k]<min||s[k]>max)fail(k+' must be a whole number from '+min+' to '+max+'.');return s;}
+function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(b.picks??5),credits:Number(b.credits??20),cpuCount:Number(b.cpuCount??0)};for(const [k,min,max] of [['playerCount',2,12],['picks',1,10],['credits',1,1000]])if(!Number.isInteger(s[k])||s[k]<min||s[k]>max)fail(k+' must be a whole number from '+min+' to '+max+'.');if(!Number.isInteger(s.cpuCount)||s.cpuCount<0||s.cpuCount>=s.playerCount)fail('CPU players must be between zero and one less than total players.');return s;}
 function code(){let c;do{c=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(rooms.has(c));return c;}
 const itemKey=n=>n.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 async function create(b,used={}){
@@ -35,7 +35,29 @@ async function create(b,used={}){
   const secret=JSON.stringify({salt:randomHex(24),category:pool.label,criteria:pool.criteria,items:deckItems});
   const commitment=await hash(secret), deck=JSON.parse(secret).items;
   const r={code:code(),players:[player(name,cfg.credits)],settings:cfg,used:JSON.parse(JSON.stringify(used)),recycled,category:pool.label,categoryId:b.category,criteria:pool.criteria,secret,commitment,deck,round:0,phase:'lobby',leader:null,bid:0,passed:[false],history:[],last:Date.now(),version:0,series:[0],ties:0,game:1};
-  rooms.set(r.code,r);return r;
+  fillCPU(r,cfg.cpuCount);rooms.set(r.code,r);return r;
+}
+const cpuNames=['Rook','Jules','Milo','Piper','Ace','Scout','Lennox','Remy','Sasha','Quinn','Rio'];
+function fillCPU(r,count){
+ const names=new Set(r.players.map(p=>p.name.toLowerCase()));
+ while(r.players.filter(p=>p.cpu).length<count){
+  const label=cpuNames.find(n=>!names.has((n+' (CPU)').toLowerCase()))||'CPU '+(r.players.length+1);
+  const p=player(label+' (CPU)',r.settings.credits);p.cpu=true;p.temperament=randomInt(3);r.players.push(p);r.series.push(0);r.passed.push(false);names.add(p.name.toLowerCase());
+ }
+}
+function cpuMove(r){
+ if(r.phase!=='auction')return null;
+ const choices=eligible(r).filter(i=>r.players[i].cpu&&i!==r.leader&&!r.passed[i]);if(!choices.length)return null;
+ const i=choices[randomInt(choices.length)],p=r.players[i],left=r.settings.picks-p.roster.length;
+ // CPU uses the visible name/description, available credits and auction pressure, never hidden item ratings.
+ const [name,description]=r.deck[r.round];let hash=2166136261;for(const c of name+' '+description+' '+p.seat)hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
+ const appetite=.63+(hash%101)/100*1.1,style=[.86,1,1.18][p.temperament??1],progress=(r.round+1)/r.deck.length;
+ const base=p.budget/Math.max(1,left),reserve=Math.min(p.budget,Math.max(0,left-1));
+ const cap=Math.min(p.budget,Math.max(0,p.budget-reserve),Math.max(1,Math.floor(base*appetite*style*(.95+progress*.15))));
+ const minimum=r.bid+1;
+ if(p.budget<minimum||minimum>cap)return {i,action:'pass',round:r.round+1};
+ const amount=Math.min(cap,minimum+(style>1&&hash%5===0?1:0));
+ return {i,action:'bid',round:r.round+1,amount};
 }
 function getRoom(b){const r=rooms.get(clean(b.code).toUpperCase());if(!r)fail('Room not found. It may have expired.',404);return r;}
 function auth(r,b){const i=r.players.findIndex(p=>p.token===b.token);if(i<0)fail('Join the room first.',403);return i;}
@@ -77,7 +99,7 @@ function revealView(r){
  return {...base,heading:step===0?'The field is set':step===1?'Midway through the competition':'The final stretch',unit:f.unit,limit,leaderboard};
 }
 
-function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price}))})),leader:r.leader,bid:r.bid,passed:r.passed,history:r.history, item:r.phase==='auction'||r.phase==='result'?{name:r.deck[r.round][0],description:r.deck[r.round][1]}:null};if(r.phase==='finished'){const reveal=revealView(r);if(reveal){s.reveal=reveal;const winner=r.battle?r.battle.winner:r.finale?.winner;s.series=r.series.slice();if(winner!==null&&winner!==undefined)s.series[winner]--;else s.ties=Math.max(0,s.ties-1);}else{s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;if(r.finale)s.finale=r.finale;}}return s;}
+function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,cpu:!!p.cpu,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price}))})),leader:r.leader,bid:r.bid,passed:r.passed,history:r.history, item:r.phase==='auction'||r.phase==='result'?{name:r.deck[r.round][0],description:r.deck[r.round][1]}:null};if(r.phase==='finished'){const reveal=revealView(r);if(reveal){s.reveal=reveal;const winner=r.battle?r.battle.winner:r.finale?.winner;s.series=r.series.slice();if(winner!==null&&winner!==undefined)s.series[winner]--;else s.ties=Math.max(0,s.ties-1);}else{s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;if(r.finale)s.finale=r.finale;}}return s;}
 function action(r,i,b){
   if(b.action==='reveal'){const plan=revealPlan(r);if(i!==0||r.phase!=='finished'||!plan||r.revealStep===undefined||r.revealStep>=plan.total)fail('Only the host can advance an active finale.');r.revealStep++;}
   else if(b.action==='start'){if(i!==0||r.phase!=='lobby'||r.players.length!==r.settings.playerCount)fail('All configured players must join; only the host can start.');reveal(r);}
@@ -100,17 +122,19 @@ function finish(r){
 }
 async function rematch(r,b){
  if(r.phase!=='finished'&&r.phase!=='lobby')fail('Finish the current draft before changing category.');if(revealView(r))fail('Reveal the finale before starting another draft.');
- const cfg=settings({...r.settings,...b});if(cfg.playerCount<r.players.length)fail('Player count cannot be below the number already in the room. Remove a player first.');
+ const cfg=settings({...r.settings,...b});const humans=r.players.filter(p=>!p.cpu).length;if(cfg.playerCount-cfg.cpuCount<humans)fail('Reserve enough human seats for the players already in the room.');
  const next=await create({...b,...cfg,finale:b.finale??r.settings.finale,name:r.players[0].name},r.used);
  rooms.delete(next.code);
  next.code=r.code;
- next.players=r.players.map(p=>({...p,budget:cfg.credits,roster:[]}));next.passed=next.players.map(()=>false);
- next.version=r.version+1;next.series=[...r.series];next.ties=r.ties;
+ const keep=[],wins=[];let bots=0;
+ r.players.forEach((p,i)=>{if(!p.cpu||bots<cfg.cpuCount){keep.push({...p,budget:cfg.credits,roster:[]});wins.push(r.series[i]);if(p.cpu)bots++;}});
+ next.players=keep;next.passed=keep.map(()=>false);next.series=wins;fillCPU(next,cfg.cpuCount);
+ next.version=r.version+1;next.ties=r.ties;
  next.game=r.game+(r.phase==='finished'?1:0);
  return next;
 }
 
 function join(r,name,seat){if(r.phase!=='lobby'||r.players.length>=r.settings.playerCount)fail('Room is full or the game has started.');const n=clean(name);if(!n)fail('Enter a display name.');r.players.push(player(n,r.settings.credits,seat));r.series.push(0);r.passed.push(false);r.version++;}
-function remove(r,i){if(i<=0||i>=r.players.length||!['lobby','finished'].includes(r.phase))fail('Players can only be removed between games.');r.players.splice(i,1);r.series.splice(i,1);r.passed.splice(i,1);r.version++;}
-return {create,rematch,join,remove,player,view,action,hash,fail,clean,rooms,categories:()=>Object.entries(pools).map(([id,p])=>({id,label:p.label,icon:p.icon,criteria:p.criteria,count:p.items.length}))};
+function remove(r,i){if(i<=0||i>=r.players.length||!['lobby','finished'].includes(r.phase))fail('Players can only be removed between games.');if(r.players[i].cpu)r.settings.cpuCount=Math.max(0,(r.settings.cpuCount||0)-1);r.players.splice(i,1);r.series.splice(i,1);r.passed.splice(i,1);r.version++;}
+return {create,rematch,join,remove,player,view,action,cpuMove,hash,fail,clean,rooms,categories:()=>Object.entries(pools).map(([id,p])=>({id,label:p.label,icon:p.icon,criteria:p.criteria,count:p.items.length}))};
 })();

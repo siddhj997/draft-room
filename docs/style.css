@@ -45,3 +45,103 @@
 .battle-ledger-wrap{padding:12px;border:1px solid var(--line);border-radius:10px}
 @media(max-width:500px){.ledger-line{gap:5px}.ledger-credit{font-size:.72rem}.ledger-line .roster-thumb{width:38px;height:38px;flex-basis:38px}.ledger-line .roster-thumb img{width:38px;height:38px}}
 .act-summary{font-size:1.05rem;line-height:1.7;padding:10px 0;color:#d9e6f5;font-style:italic}
+
+/* v15: an auction catalogue, not a dashboard. Flat paper, black ink, ink-orange. */
+:root{color-scheme:light;--bg:#f2eee4;--panel:#fffdf7;--line:#c9c3b7;--text:#252923;--muted:#68695f;--mint:#224c3d;--gold:#b64019;--blue:#3b5149;--accent:#bd401d;--ink:#222923;font-family:'Trebuchet MS','Lucida Sans Unicode',sans-serif}
+body{background:var(--bg);color:var(--text)}
+.top{max-width:1240px;border-bottom:1px solid var(--ink);padding:18px 30px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:7px;font-family:Georgia,serif;font-weight:bold;font-size:25px;letter-spacing:-1.5px;color:var(--ink)}
+.brand-mark{font-family:'Courier New',monospace!important;display:inline-grid;place-items:center;background:var(--ink);color:#fffdf7!important;width:34px;height:34px;font-size:15px;letter-spacing:-1px;transform:rotate(-5deg);margin-right:3px}
+.brand .brand-word{color:var(--ink);margin-left:-7px}
+.tag{font-family:'Courier New',monospace;font-size:11px;letter-spacing:1px;font-weight:normal;color:var(--ink)}
+main{max-width:1200px;padding:20px 30px 40px}
+h1,h2,h3{color:var(--ink);letter-spacing:-.035em}
+h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:normal}
+h2{font-size:30px}
+h3{font-size:17px;font-weight:bold;letter-spacing:-.02em}
+p{line-height:1.5}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr);gap:35px;padding:28px 0 36px;align-items:center;border-bottom:2px solid var(--ink);margin-bottom:23px}
+.hero-copy{display:grid;gap:15px}
+.issue-label,.ticket-top,.ticket-bottom,.ticket-stub,.lot-top,.bid-label,.room-code,.section-numeral{font-family:'Courier New',monospace;font-weight:700;font-size:12px;letter-spacing:.06em}
+.hero h1{font-size:clamp(56px,8vw,100px);line-height:.91;letter-spacing:-.08em}
+.hero h1 em{color:var(--accent);font-weight:normal}
+.hero p{color:var(--muted);max-width:360px;font-size:17px}
+.hero-ticket{background:#e6c568;border:1px solid #222923;padding:18px 22px 0;transform:rotate(3deg);box-shadow:5px 6px 0 #222923;max-width:320px;width:100%;justify-self:center;position:relative}
+.ticket-top,.ticket-bottom,.ticket-stub{display:flex;justify-content:space-between;border-bottom:1px solid #222923;padding:7px 0}
+.ticket-price{color:var(--ink);font-family:Georgia,serif;font-size:100px;line-height:1.2;letter-spacing:-.1em;margin:10px 0}
+.ticket-price span{font-family:'Courier New',monospace;font-size:24px;letter-spacing:0;margin-left:12px}
+.ticket-bottom{border:0}
+.ticket-stub{border-top:1px dashed var(--ink);border-bottom:0;margin:14px -22px 0;padding:13px 22px;letter-spacing:.17em}
+.grid.landing-grid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:30px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:23px;box-shadow:none}
+.landing-grid .panel{background:transparent;border:0;border-radius:0;padding:0}
+.landing-grid #join{border-left:1px solid var(--line);padding-left:30px}
+.form-heading{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.section-numeral{color:var(--accent);border-bottom:2px solid var(--accent);font-size:14px}
+label{font-size:13px;font-weight:700;display:grid;gap:6px}
+input,select,textarea,button{border-radius:3px;min-height:44px}
+input,select,textarea{background:var(--panel);color:var(--ink);border:1px solid #a9a69c;padding:10px 12px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);box-shadow:none}
+button{background:var(--ink);color:#fffdf7;border:1px solid var(--ink);padding:11px 17px;font-weight:bold;transition:background .12s,color .12s}
+button:hover:not(:disabled){background:var(--accent);border-color:var(--accent);filter:none}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button:disabled{opacity:.42}
+#raise,#start,#next,#reveal-next,#create button{background:var(--accent);border-color:var(--accent);color:white}
+#raise:hover:not(:disabled),#start:hover:not(:disabled),#next:hover:not(:disabled),#reveal-next:hover:not(:disabled),#create button:hover:not(:disabled){background:#9a3013}
+.secondary,.ghost{background:transparent;color:var(--ink);border:1px solid #a9a69c}
+.secondary:hover:not(:disabled),.ghost:hover:not(:disabled){color:white}
+.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.seat-note{font-family:'Courier New',monospace;font-size:12px;border-left:2px solid var(--accent);padding-left:9px}
+hr{border:0;border-top:1px solid var(--line);width:100%;margin:12px 0}
+.how-to{padding-left:22px;margin:0;display:grid;gap:9px;font-size:14px;line-height:1.5}
+.error{color:#a52e16;min-height:0}.error:empty{display:none}
+.eyebrow{font-family:'Courier New',monospace;letter-spacing:.06em;color:var(--muted);font-size:12px;font-weight:700}
+.room-toolbar{border-bottom:1px solid var(--ink);padding:0 0 13px;margin-bottom:6px}
+.category-heading{font-family:Georgia,serif;font-size:25px;font-weight:normal;letter-spacing:-.025em}.room-code{font-size:13px;color:var(--muted);white-space:nowrap}
+.room-id{font-family:'Courier New',monospace;letter-spacing:.13em}
+.auction{background:var(--panel);border:1px solid #8e8a7d}
+.lot{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);text-align:left;gap:18px 26px;padding:23px;align-items:center}
+.lot-top{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:11px;color:var(--muted)}
+.lot-progress{width:120px;height:4px;background:var(--line)}.lot-progress i{display:block;background:var(--accent);height:100%}
+.lot .item-image{grid-column:1;grid-row:2/4;min-height:240px;margin:0;background:#e7e1d4;align-content:center;padding:12px;width:100%}
+.lot .item-image img{max-height:320px;width:auto;max-width:100%;border-radius:0}
+.lot-info,.lot-controls{grid-column:2;min-width:0}
+.lot-info h2{font-size:clamp(27px,4vw,45px);line-height:1.02;overflow-wrap:anywhere}
+.lot-info p{color:var(--muted);margin-top:7px}
+.lot-controls{display:grid;gap:11px;border-top:1px solid var(--line);padding-top:14px}
+.bid-label{color:var(--muted)}.bidnum{font-family:Georgia,serif;color:var(--accent);font-size:65px;font-weight:normal;letter-spacing:-.07em}.bidnum small{font-family:'Courier New',monospace;font-size:18px;letter-spacing:0}
+.actionbar{margin:0;max-width:none}
+.chip{border-radius:2px;border:1px solid var(--line);background:transparent;color:var(--muted);font-family:'Courier New',monospace;font-size:11px;font-weight:700}
+.chip.leading{background:#d9e6d2;border-color:#638069;color:#234c3b}
+.banner{background:#e4ebda;color:var(--ink);border:1px solid #899a79;border-radius:2px}
+.section-divider{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ink);padding:10px 0 6px}
+.section-divider span{color:var(--muted);font-family:'Courier New',monospace;font-size:12px}
+.roster-grid{gap:11px}
+.roster-card{border-top:3px solid #807f70;padding:15px;background:var(--panel)}
+.own-roster{border-top:3px solid var(--accent)}
+.score{font-family:Georgia,serif;font-weight:normal;color:var(--ink);font-size:41px}
+.score .sub{font-family:'Trebuchet MS',sans-serif;letter-spacing:0}
+.slot{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;color:var(--ink)}
+.slot span{white-space:normal;color:var(--mint)}.slot .pick-with-image{color:var(--ink)}
+.roster-thumb img,.art-card.compact{border-radius:2px}
+.art-card,.art-card[class*='art-music'],.art-marvel,.art-card.compact{background:#d9d4c6;color:var(--ink);border:1px solid #b1ab9e;border-radius:0}
+.art-symbol{color:#5a5e51;text-shadow:none}.art-description,.art-credit{color:var(--muted)}
+.art-card.compact .art-symbol{font-family:'Courier New',monospace;color:var(--ink)}
+.item-image a,.battle-portrait a{color:var(--muted)}
+.award{background:transparent;border:1px solid var(--line);border-radius:2px}
+.winner{background:#e5c769;border:1px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.winner h1{color:var(--ink)}
+.finale-reveal{border:1px solid var(--ink);box-shadow:none}
+.reveal-progress,.bartrack{background:#d6d2c7;border-radius:0}
+.reveal-progress i,.bartrack span{background:var(--accent)}
+.battle-event,.finale-reveal .battle-event,.event-showdown{background:#f1ede3!important;border-radius:0;border-left-color:#8e8b7b}
+.battle-event.event-elimination{border-left-color:var(--accent)}.battle-event.event-alliance{border-left-color:var(--mint)}
+.battle-event.event-showdown{border-left-color:var(--accent);background:#e8dcae!important}
+.battle-portrait>div{background:#e7e1d4;border-radius:0}.battle-portrait figcaption{color:var(--ink)}
+.battle-portrait img,.mvp-image img{border-radius:0}
+.elimination-callout{background:#f3e5d0;border:1px solid #bfa786;border-radius:0}.elimination-callout b{color:#9a3013}
+.battle-ledger-wrap{border-radius:0}.act-summary{color:var(--ink)}
+.match-score{color:var(--mint)}.danger{color:#9a3013}
+footer{text-align:left;max-width:1200px;margin:auto;border-top:1px solid var(--line);font-family:'Courier New',monospace;padding:18px 30px 28px}
+@media(max-width:700px){.top{padding:14px 16px}.tag{display:none}main{padding:14px 16px 30px}.hero{grid-template-columns:1fr;gap:20px;padding:18px 0 25px}.hero h1{font-size:72px}.hero-ticket{display:none}.grid.landing-grid{grid-template-columns:1fr;gap:22px}.landing-grid #join{border-left:0;border-top:1px solid var(--ink);padding:20px 0 0}.panel{padding:15px;border-radius:2px}.lot{grid-template-columns:1fr;gap:12px}.lot .item-image{grid-column:1;grid-row:auto;min-height:150px}.lot-info,.lot-controls{grid-column:1}.lot .item-image img{max-height:220px}.lot-top{grid-column:1}.bidnum{font-size:54px}.category-heading{font-size:22px}footer{padding:14px 16px}.hero-copy{gap:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

@@ -43,3 +43,11 @@ Roster and finale thumbnails independently load their image, including for guest
 ## v14: cinematic Marvel chronicle
 
 The Marvel finale now resolves complete encounters instead of narrating a random energy-tick log. All 106 screen incarnations have authored attack and defense moves; frequently used high-tier powers have alternate moves. Seeded scene selection considers screen-version power, tactical matchups, past confrontations and combined strength. Lower-tier fighters cannot eliminate stronger-tier opponents alone; meaningful team combinations and cross-team pacts can defeat a larger threat. The act-based reveal displays only completed encounters, explicit elimination/assist credits, survivor lists, and the final showdown before the winner. Final results include MVP, strongest entering the battle, draft steal and full elimination ledger. Existing in-progress v13 finale state remains readable; no Firebase or paid API changes.
+
+## Version 15 — new draft pools, CPU opponents, catalogue redesign
+
+Nine distinct new categories: anime, DC, Star Wars, dream cars, television, luxury resorts, Pokémon, food and theme parks (634 entries). These use the existing hidden-rating leaderboard, not a cross-franchise combat simulation. All ratings are subjective and the new pools use curated quality/popularity bands with explicit power-axis adjustments for selected character matchups. New image types use article thumbnails, and Pokémon uses PokéAPI artwork when available; external images can fail and are labeled honestly.
+
+Total players includes the host and all CPU seats. Set CPU opponents to total players minus one for solo play, or reserve human seats for friends. CPU opponents are labeled, run only on the host, use visible item identity and budget (not hidden scores), and move through the same serialized auction action pipeline as humans. CPU actions resume on host reload. Existing rooms without CPU fields are compatible. No Firebase rules or paid API changes. Keep the host tab active.
+
+The design replaces the neutral gradient/card layout with a paper catalogue visual system, typographic lot numbers, split auction layout, and prominent bid controls. The original Marvel engine and other specialized finales are unchanged. Regression checks: `node tests/test-cpu.cjs` and `node tests/marvel-story.cjs`.

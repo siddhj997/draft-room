@@ -27,14 +27,23 @@ function saved(){try{return JSON.parse(sessionStorage.getItem(STORE)||'null');}c
 function store(value){try{sessionStorage.setItem(STORE,JSON.stringify(value));}catch{throw error('Room recovery requires browser session storage. Enable it and try again.');}}
 function forget(){try{sessionStorage.removeItem(STORE);}catch{}}
 function read(ref){return deadline(typeof ref.get==='function'?ref.get():ref.once('value'));}
-function detach(ctx){ctx?.unsub.forEach(f=>f());if(current===ctx)current=null;}
+function detach(ctx){clearTimeout(ctx?.cpuTimer);ctx?.unsub.forEach(f=>f());if(current===ctx)current=null;}
 function watchGuest(ctx){listen(ctx,ctx.ref.child('state'),'value',s=>{const v=s.val();if(typeof v!=='string')return;try{ctx.state=stateOf(v,ctx.member);}catch(e){ctx.problem=e;}});listen(ctx,ctx.ref.child('members/'+uid),'value',s=>{const m=s.val();if(m?.status==='rejected')ctx.problem=error(m.reason||'You were removed from the room.',404);});}
 function stateOf(raw,seat){const v=JSON.parse(raw);v.me=v.players.findIndex(p=>p.seat===seat);if(v.me<0)throw error('You are no longer in this room.',404);return v;}
 function listen(ctx,ref,event,fn){const handler=s=>{if(current===ctx)fn(s);};ref.on(event,handler,e=>{if(current===ctx)ctx.problem=Object.assign(explain(e),{status:503});});ctx.unsub.push(()=>ref.off(event,handler));}
 function enqueue(ctx,fn){const result=ctx.queue.then(()=>{if(current!==ctx)throw error('Room closed.',404);return fn();});ctx.queue=result.catch(e=>{console.warn('Room update:',e.message);});return result;}
-async function publish(ctx,next,extra={}){store({role:'host',code:ctx.code,uid,room:ctx.room,pending:next});await deadline(ctx.ref.update({state:JSON.stringify(E.view(next,0)),accepting:next.phase==='lobby'&&next.players.length<next.settings.playerCount,...extra}));ctx.room=next;store({role:'host',code:ctx.code,uid,room:next});}
+async function publish(ctx,next,extra={}){store({role:'host',code:ctx.code,uid,room:ctx.room,pending:next});await deadline(ctx.ref.update({state:JSON.stringify(E.view(next,0)),accepting:next.phase==='lobby'&&next.players.length<next.settings.playerCount,...extra}));ctx.room=next;store({role:'host',code:ctx.code,uid,room:next});scheduleCPU(ctx);}
+function scheduleCPU(ctx){
+ clearTimeout(ctx.cpuTimer);
+ if(current!==ctx||ctx.role!=='host'||!E.cpuMove(ctx.room))return;
+ ctx.cpuTimer=setTimeout(()=>enqueue(ctx,async()=>{
+  if(!online){scheduleCPU(ctx);return;}
+  const next=copyRoom(ctx.room),move=E.cpuMove(next);if(!move)return;
+  E.action(next,move.i,move);await publish(ctx,next);
+ }).catch(()=>{if(current===ctx)scheduleCPU(ctx);}),650+Math.floor(Math.random()*600));
+}
 function copyRoom(r){return JSON.parse(JSON.stringify(r));}
-function close(){forget();const c=current;current=null;if(!c)return;c.unsub.forEach(f=>f());if(c.room)E.rooms.delete(c.room.code);if(c.role==='host'){c.ref.remove().then(()=>c.ref.onDisconnect().cancel()).catch(()=>{});}else if(c.member){c.ref.child('departures/'+uid).set(true).catch(()=>{});}}
+function close(){forget();const c=current;current=null;if(!c)return;clearTimeout(c.cpuTimer);c.unsub.forEach(f=>f());if(c.room)E.rooms.delete(c.room.code);if(c.role==='host'){c.ref.remove().then(()=>c.ref.onDisconnect().cancel()).catch(()=>{});}else if(c.member){c.ref.child('departures/'+uid).set(true).catch(()=>{});}}
 function context(role,code){const ctx={role,code,ref:db.ref('draftRoomsV5/'+code),unsub:[],queue:Promise.resolve(),problem:null,members:new Map(),lastRequests:new Map()};current=ctx;return ctx;}
 function waitValue(ctx,ref,predicate,ms=25000){return new Promise((resolve,reject)=>{let done=false,t;const finish=(e,v)=>{if(done)return;done=true;clearTimeout(t);ref.off('value',handler);e?reject(e):resolve(v);};const handler=s=>{if(current!==ctx)return finish(error('Room closed.',404));const v=s.val();try{if(predicate(v))finish(null,v);}catch(e){finish(e);}};t=setTimeout(()=>finish(error('Host did not respond. Keep the host tab open and check room capacity.')),ms);ref.on('value',handler,e=>finish(explain(e)));});}
 async function removeMember(ctx,seat){
@@ -42,8 +51,9 @@ async function removeMember(ctx,seat){
  if(i<=0)throw error('Player not found.',400);
  if(ctx.room.phase!=='lobby')throw error('Remove players in the lobby before the next game.',400);
  const key=[...ctx.members].find(([k,v])=>v===seat)?.[0];
- if(!key)throw error('Player not found.',400);
  const next=copyRoom(ctx.room);E.remove(next,i);
+ if(ctx.room.players[i].cpu){await publish(ctx,next);return;}
+ if(!key)throw error('Player not found.',400);
  await publish(ctx,next,{['members/'+key]:{status:'rejected',reason:'You left or were removed from the room.'},['requests/'+key]:null,['replies/'+key]:null,['departures/'+key]:null,['joins/'+key]:null});
  ctx.members.delete(key);ctx.lastRequests.delete(key);
 }
@@ -91,7 +101,7 @@ async function resume(){
    ctx.room=room;E.rooms.set(room.code,room);
    for(const [key,m] of Object.entries(remote.members||{}))if(m.status==='accepted'&&room.players.some(p=>p.seat===m.seat))ctx.members.set(key,m.seat);
    for(const [key,r] of Object.entries(remote.replies||{}))if(r.id)ctx.lastRequests.set(key,r.id);
-   store({role:'host',code:ctx.code,uid,room});attachHost(ctx);
+   store({role:'host',code:ctx.code,uid,room});attachHost(ctx);scheduleCPU(ctx);
    return {token:room.players[0].token,state:E.view(room,0)};
   }
   const member=(await read(ctx.ref.child('members/'+uid))).val();
@@ -114,7 +124,7 @@ async function api(endpoint,b){
        const room=await E.create(b),ctx=context('host',room.code);ctx.room=room;
        try{
          store({role:'host',code:ctx.code,uid,room});
-         await deadline(ctx.ref.set({hostUid:uid,expires:Date.now()+21600000,accepting:true,state:JSON.stringify(E.view(room,0))}));
+         await deadline(ctx.ref.set({hostUid:uid,expires:Date.now()+21600000,accepting:room.players.length<room.settings.playerCount,state:JSON.stringify(E.view(room,0))}));
          attachHost(ctx);return {token:room.players[0].token,state:E.view(room,0)};
        }catch(e){current=null;E.rooms.delete(room.code);forget();throw e;}
      }
@@ -157,3 +167,4 @@ async function api(endpoint,b){
 }
 return {api,close,resume,hasSaved:()=>!!saved(),savedCode:()=>saved()?.code||'',forget};
 })();
+
