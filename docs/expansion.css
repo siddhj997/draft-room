@@ -45,3 +45,14 @@
 .result-decisive .battle-event{margin:0}
 .reveal-rosters>.roster-grid{margin-top:12px}
 @media(max-width:520px){.mystery-lot{grid-template-columns:1fr}.mystery-lot .mystery-art{min-height:90px;font-size:3rem}.result-standings{padding:8px 12px}.team-picks{padding-left:0}.result-section>summary,.result-content{padding:13px}.rank-entry>summary{gap:7px}.result-standings .section-divider span{font-size:10px}.lot .bundle-grid .item-image{height:145px;min-height:120px}.lot .bundle-grid .item-image img{max-height:120px}}
+
+/* Always-visible final rosters, aligned side by side when space permits. */
+.final-rosters{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:12px 0}
+.final-team{border:1px solid var(--line);padding:12px;min-width:0;background:var(--panel)}
+.final-team.first-place{border-top:3px solid var(--accent)}
+.team-result-heading{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:2px 0 10px}
+.team-result-heading>b{font-size:13px;flex-basis:100%;padding-left:31px;color:var(--muted)}
+.final-team .team-picks{padding:0}
+.final-team .slot{align-items:center;font-size:13px;gap:7px}
+.final-team .pick-with-image{min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){.final-rosters{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.final-team{padding:7px}.final-team .slot{flex-wrap:wrap}.final-team .pick-result{max-width:100%;text-align:left;padding-left:0}.final-team .roster-thumb{width:30px;height:30px;flex:0 0 30px}.final-team .roster-thumb img{width:30px;height:30px}.team-result-heading .team-name{font-size:14px}}

@@ -8,6 +8,7 @@ window.DraftImages=(()=>{
  const sports={nba:'basketball',nba_modern:'basketball',wnba:'basketball',nfl:'American football',soccer:'footballer',mlb:'baseball',nhl:'ice hockey',tennis:'tennis',f1:'racing driver',golf:'golfer'};
  const iconFor=(category,name)=>category.startsWith('music')?'♫':category==='marvel'?({cosmic:'✦',magic:'✧',energy:'ϟ',psychic:'◉',tech:'⬡',physical:'◆'}[window.DraftMarvelKinds?.[name]]||'✦'):({movies:'▣',games:'◈',properties:'⌂',destinations:'✈',activities:'★',nba:'🏀',nba_modern:'🏀',wnba:'🏀',nfl:'🏈',soccer:'⚽',mlb:'⚾',nhl:'🏒',tennis:'🎾',f1:'🏁',golf:'⛳'}[category]||'◆');
  function info(category,name,desc){
+  category=category==='vacation_all'?window.DraftVacationSources?.[name]||category:category;
   const extra=window.DraftExpansionArt?.[category+'|'+name];if(extra)return {titles:[extra.title],label:'Image reference · '+name};
   if(category.startsWith('music')){let artist=name.split(' — ').slice(1).join(' — ').split(/ feat\.| featuring /i)[0];return artist?{titles:[artist,artist+' (singer)',artist+' (band)',artist+' (rapper)'],label:'Artist photo · '+artist}:null;}
   if(category==='marvel'){const actor=actors[name],show=(desc||'').split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'');return actor?{titles:[actor,actor.replace('’',"'"),actor+' (actor)'],label:'Screen performer · '+actor}:show?{titles:[show,show+' (film)',show+' (TV series)'],label:'Screen adaptation reference · '+show}:null;}
@@ -37,7 +38,7 @@ window.DraftImages=(()=>{
   'resorts|Soneva Jani':[{src:'https://cdn.maldivestraveller.mv/6dnsy2n9R04IoK8bt9iqK01Aa.jpg',file:'https://maldivestraveller.mv/en/listings/maldives-resorts/soneva-jani',label:'Resort reference'}],
   'starwars|Darth Vader':[{src:'https://mma.prnewswire.com/media/2554119/Doyle_New_York_Darth_Vader.jpg?p=twitter',file:'https://www.prnewswire.com/news-releases/iconic-darth-vader-costume-grace-kelly-letters-and-truman-capote-musical-to-headline-doyles-stage--screen-auction-302301386.html',label:'Character costume reference'}]
  };
- const known=(category,name)=>[...(window.DraftExpansionImages?.[referenceKey(category,name)]||[]),...(window.DraftBonusReferences?.[referenceKey(category,name)]||[]),...(extraReferences[referenceKey(category,name)]||[]),...(window.DraftExpandedImageReferences?.[referenceKey(category,name)]||[]),...(window.DraftImageReferences?.[referenceKey(category,name)]||[])];
+ const known=(category,name)=>{category=category==='vacation_all'?window.DraftVacationSources?.[name]||category:category;return [...(window.DraftExpansionImages?.[referenceKey(category,name)]||[]),...(window.DraftBonusReferences?.[referenceKey(category,name)]||[]),...(extraReferences[referenceKey(category,name)]||[]),...(window.DraftExpandedImageReferences?.[referenceKey(category,name)]||[]),...(window.DraftImageReferences?.[referenceKey(category,name)]||[])];};
  const descFor=(category,name,desc)=>desc||window.DraftPools?.[category]?.items.find(x=>x[0]===name)?.[1]||'';
  const pauseCache=new Map(),badURLs=new Map();
  const tasks=[];let running=0;
@@ -121,15 +122,16 @@ window.DraftImages=(()=>{
   return new Promise(resolve=>{
    if(!el.isConnected||badURLs.get(result.src)>Date.now())return resolve(false);
    const img=document.createElement('img');img.alt=result.label+' — '+name;img.decoding='async';img.referrerPolicy='no-referrer';if(result.fit==='contain'){img.style.objectFit='contain';img.style.background='#fff';img.style.padding=compact?'2px':'12px';}
-   const link=document.createElement('a');link.href=result.file;link.target='_blank';link.rel='noopener noreferrer';link.title=result.label+' — image source';link.setAttribute('aria-label',result.label+' for '+name+' (image source)');
+
    let timer,settled=false;const fail=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;badURLs.set(result.src,Date.now()+120000);resolve(false);};
    img.onerror=fail;
-   img.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;if(!el.isConnected)return resolve(false);if(compact){link.append(img);el.replaceChildren(link);}else{link.textContent=result.label+' · image source';el.replaceChildren(img,link);}el.hidden=false;resolve(true);};
+   img.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;if(!el.isConnected)return resolve(false);el.replaceChildren(img);el.hidden=false;resolve(true);};
    timer=setTimeout(fail,5000);img.src=result.src;
   });
  }
  async function show(el,category,name,desc='',compact=false){
   if(!el||!name)return;
+  category=category==='vacation_all'?window.DraftVacationSources?.[name]||category:category;
   const original=window.DraftSetupPhotos?.[category+'|'+name];
   if(original){const img=document.createElement('img');img.alt=name+' · original concept illustration';img.src='data:image/webp;base64,'+original;el.replaceChildren(img);el.hidden=false;return;}
   desc=descFor(category,name,desc);fallback(el,category,name,desc,compact,true);

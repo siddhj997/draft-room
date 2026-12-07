@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');global.window=global;global.crypto=require('node:crypto').webcrypto;
-for(const f of ['pools','new-pools','scenic-pools','bonus-pools','expansion-pools','film-judging','music-judging','rating-balance','power-finale','pokemon-matchups','character-finales','finales','marvel-profiles','marvel-story','mystery-hints','engine'])require('../docs/'+f);
+for(const f of ['pools','new-pools','scenic-pools','bonus-pools','expansion-pools','film-judging','music-judging','rating-balance','vacation-pool','power-finale','pokemon-matchups','character-finales','finales','marvel-profiles','marvel-story','mystery-hints','engine'])require('../docs/'+f);
 const E=DraftEngine,D=DraftFinales;
 const count=(id,items)=>items.reduce((a,x)=>{const k=D.rowRole(id,x);a[k]=(a[k]||0)+1;return a;},{});
 (async()=>{

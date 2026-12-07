@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');global.window=global;global.crypto=require('node:crypto').webcrypto;
-for(const name of ['pools','new-pools','scenic-pools','bonus-pools','film-judging','music-judging','rating-balance','pokemon-matchups','character-finales','finales','marvel-profiles','marvel-story','mystery-hints','engine'])require('../docs/'+name);
+for(const name of ['pools','new-pools','scenic-pools','bonus-pools','film-judging','music-judging','rating-balance','vacation-pool','pokemon-matchups','character-finales','finales','marvel-profiles','marvel-story','mystery-hints','engine'])require('../docs/'+name);
 const E=DraftEngine,D=DraftFinales,C=DraftCharacterFinales;
 const vm=require('node:vm'),fs=require('node:fs');const app=fs.readFileSync(require.resolve('../docs/app.js'),'utf8');
 const ctx=vm.createContext({window:global,DraftPools,DraftFinales,DraftEngine,document:{getElementById:()=>null},console});vm.runInContext(app.slice(0,app.lastIndexOf('(async()=>{try{cats=')),ctx);

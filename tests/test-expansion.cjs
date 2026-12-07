@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 global.window=global;global.crypto=require('node:crypto').webcrypto;
-for(const f of ['pools','new-pools','scenic-pools','bonus-pools','expansion-pools','film-judging','music-judging','rating-balance','power-finale','pokemon-matchups','character-finales','finales','marvel-profiles','marvel-story','mystery-hints','engine'])require('../docs/'+f);
+for(const f of ['pools','new-pools','scenic-pools','bonus-pools','expansion-pools','film-judging','music-judging','rating-balance','vacation-pool','power-finale','pokemon-matchups','character-finales','finales','marvel-profiles','marvel-story','mystery-hints','engine'])require('../docs/'+f);
 const E=DraftEngine,counts={mysteries:0,bundles:0,trades:0,finales:0},difficulty=['easy','medium','hard'];
 const transport=fs.readFileSync(require.resolve('../docs/network.js'),'utf8');
 const ctx=vm.createContext({window:global,E,Error,Map});vm.runInContext("const error=m=>Error(m);"+transport.slice(transport.indexOf('function guestTradeBids'),transport.indexOf('async function submitGuest')),ctx);
