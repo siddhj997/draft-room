@@ -3,7 +3,7 @@ require('../docs/pools');require('../docs/new-pools');require('../docs/scenic-po
 const E=DraftEngine;
 const ids=['anime','dc','starwars','cars','tv','resorts','pokemon','foods','parks','scenic','flags','brands'];
 (async()=>{
-for(const id of ids){const p=DraftPools[id];assert(p.items.length>=50);assert.equal(new Set(p.items.map(x=>x[0])).size,p.items.length);assert(p.items.every(x=>x.length===7&&x.slice(2).every(v=>Number.isInteger(v)&&v>=0&&v<=100)));let r=await E.create({category:id,name:'Tester',playerCount:4,cpuCount:3,picks:3,credits:20});assert.equal(r.players.length,4);assert(r.players.slice(1).every(x=>x.cpu));assert.throws(()=>E.join(r,'Extra'));
+for(const id of ids){const p=DraftPools[id];assert(p.items.length>=50);assert.equal(new Set(p.items.map(x=>x[0])).size,p.items.length);assert(p.items.every(x=>x.length===7&&x.slice(2).every(v=>Number.isInteger(v)&&v>=0&&v<=100)));let r=await E.create({category:id,finale:'standard',name:'Tester',playerCount:4,cpuCount:3,picks:3,credits:20});assert.equal(r.players.length,4);assert(r.players.slice(1).every(x=>x.cpu));assert.throws(()=>E.join(r,'Extra'));
 E.action(r,0,{action:'start'});for(let loop=0;r.phase!=='finished'&&loop<1000;loop++){if(r.phase==='auction'){
 const m=E.cpuMove(r);if(m)E.action(r,m.i,m);else{assert(!r.passed[0]&&r.leader!==0);const p=r.players[0],a=r.bid<p.budget&&p.roster.length<3&&r.bid<3?{action:'bid',amount:r.bid+1}:{action:'pass'};E.action(r,0,{...a,round:r.round+1});}
 }else E.action(r,0,{action:'next',round:r.round+1});}

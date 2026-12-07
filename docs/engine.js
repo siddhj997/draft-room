@@ -14,7 +14,7 @@ function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(
 function code(){let c;do{c=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(rooms.has(c));return c;}
 const itemKey=n=>n.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 async function create(b,used={}){
-  const cfg=settings(b);cfg.finale=b.category==='marvel'?'battle':b.finale==='special'&&window.DraftFinales.title(b.category)?'special':'standard';
+  const cfg=settings(b);cfg.finale=b.category==='marvel'?'battle':b.finale!=='standard'&&window.DraftFinales.title(b.category)?'special':'standard';
   if(rooms.size>=500)fail('Too many active rooms. Try again later.',503);
   const name=clean(b.name);if(!name)fail('Enter a player name.');
   let pool=Object.hasOwn(pools,b.category)?pools[b.category]:null;
@@ -83,6 +83,8 @@ function revealPlan(r){
  if(r.battle?.storyVersion&&Array.isArray(r.battle.chapters))return {kind:'battle',total:r.battle.chapters.length+1,chapters:r.battle.chapters};
  if(r.battle){const ev=r.battle.events,cut=ev.findLastIndex(x=>x.type==='elimination'),before=ev.slice(0,Math.max(0,cut)),chunk=Math.max(4,Math.ceil(before.length/8));return {kind:'battle',total:Math.ceil(before.length/chunk)+1,before,chunk};}
  if(r.finale?.kind==='tournament')return {kind:'tournament',total:r.finale.matches.length+1};
+ if(r.finale?.kind==='duel')return {kind:'duel',total:r.finale.matches.length+1};
+ if(r.finale?.kind==='collection'&&r.finale.version===2)return {kind:'collection',total:3};
  if(r.finale?.kind==='race')return {kind:'race',total:3};
  return null;
 }
@@ -105,6 +107,14 @@ function revealView(r){
  if(kind==='tournament'){
   const f=r.finale,completed=f.matches.slice(0,Math.min(step,f.matches.length-1)),last=step===f.matches.length?f.matches.at(-1):null;
   return {...base,heading:step===0?'The tournament begins':last?'Championship showdown':'The bracket takes shape',completed,championship:last?{a:last.a,b:last.b,unit:last.unit,periods:last.periods.slice(0,Math.max(0,last.periods.length-1))}:null};
+ }
+ if(kind==='duel'){
+  const f=r.finale,completed=f.matches.slice(0,Math.min(step,f.matches.length-1)),last=step===f.matches.length?f.matches.at(-1):null;
+  return {...base,heading:step===0?'The challengers assemble':last?'The championship showdown':'The bracket advances',model:f.model,completed,championship:last?{a:last.a,b:last.b,events:last.events.slice(0,-1)}:null};
+ }
+ if(kind==='collection'){
+  const f=r.finale,count=step===0?0:step===1?2:5;
+  return {...base,heading:step===0?'The judging begins':step===1?'The first awards':'The remaining awards',labels:f.labels,weights:f.weights,model:f.model,awards:f.awards.slice(0,count)};
  }
  const f=r.finale,limit=step===1?Math.floor(f.entries[0].parts.length/2):step===2?f.entries[0].parts.length-1:0;
  const leaderboard=limit?f.entries.map(x=>({name:x.name,team:x.team,total:Math.round(sum(x.parts.slice(0,limit))*10)/10})).sort((a,b)=>a.total-b.total):[];
