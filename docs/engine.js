@@ -10,7 +10,7 @@ const fail=(msg,status=400)=>{const e=new Error(msg);e.status=status;throw e};
 const clean=(s,n=24)=>String(s??'').trim().slice(0,n);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 function player(name,credits=20,seat=randomHex(8)){return {name,seat,token:randomHex(24),budget:credits,roster:[]};}
-function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(b.picks??5),credits:Number(b.credits??20),cpuCount:Number(b.cpuCount??0),cpuDifficulty:['easy','medium','hard'].includes(b.cpuDifficulty)?b.cpuDifficulty:'medium',mystery:b.mystery===true||b.mystery==='on',bundles:b.bundles===true||b.bundles==='on',trading:b.trading===true||b.trading==='on'};for(const [k,min,max] of [['playerCount',2,12],['picks',1,10],['credits',1,1000]])if(!Number.isInteger(s[k])||s[k]<min||s[k]>max)fail(k+' must be a whole number from '+min+' to '+max+'.');if(!Number.isInteger(s.cpuCount)||s.cpuCount<0||s.cpuCount>=s.playerCount)fail('CPU players must be between zero and one less than total players.');return s;}
+function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(b.picks??5),credits:Number(b.credits??20),cpuCount:Number(b.cpuCount??0),cpuDifficulty:['easy','medium','hard'].includes(b.cpuDifficulty)?b.cpuDifficulty:'medium',mystery:b.mystery===true||b.mystery==='on',bundles:b.bundles===true||b.bundles==='on',trading:b.trading===true||b.trading==='on',alpha:b.alpha===true||b.alpha==='on'};for(const [k,min,max] of [['playerCount',2,12],['picks',1,10],['credits',1,1000]])if(!Number.isInteger(s[k])||s[k]<min||s[k]>max)fail(k+' must be a whole number from '+min+' to '+max+'.');if(!Number.isInteger(s.cpuCount)||s.cpuCount<0||s.cpuCount>=s.playerCount)fail('CPU players must be between zero and one less than total players.');return s;}
 function code(){let c;do{c=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(rooms.has(c));return c;}
 const itemKey=n=>n.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 // Select related pairs before sealing the deck. Both names remain covered by its commitment.
@@ -36,7 +36,7 @@ function prepareBundles(deck,getSource,picks){
 }
 
 async function create(b,used={}){
-  const cfg=settings(b);cfg.finale=b.category==='marvel'?'battle':b.finale!=='standard'&&window.DraftFinales.title(b.category)?'special':'standard';
+  const cfg=settings(b);if(b.category==='custom')cfg.alpha=false;cfg.finale=b.category==='marvel'?'battle':b.finale!=='standard'&&window.DraftFinales.title(b.category)?'special':'standard';
   if(rooms.size>=500)fail('Too many active rooms. Try again later.',503);
   const name=clean(b.name);if(!name)fail('Enter a player name.');
   let pool=Object.hasOwn(pools,b.category)?pools[b.category]:null;
@@ -83,7 +83,8 @@ async function create(b,used={}){
   }
   const bundles=cfg.bundles&&cfg.picks>=2?prepareBundles(deckItems,x=>mixed?sourceByName.get(itemKey(x[0])):b.category,cfg.picks):{};
   const deckSources=mixed?deckItems.map(x=>sourceByName.get(itemKey(x[0]))):null;
-  const secret=JSON.stringify({salt:randomHex(24),category:pool.label,criteria:pool.criteria,items:deckItems,...(cfg.bundles?{bundles}:{}),...(mixed?{sources:deckSources}:{})});
+  if(cfg.alpha&&b.category!=='custom'){if(!window.DraftAlpha)fail('Alpha scoring is unavailable. Refresh and try again.');deckItems=deckItems.map((x,i)=>window.DraftAlpha.row(mixed?deckSources[i]:b.category,x));}
+  const secret=JSON.stringify({...(cfg.alpha&&b.category!=='custom'?{ratingModel:'alpha-v1'}:{}),salt:randomHex(24),category:pool.label,criteria:pool.criteria,items:deckItems,...(cfg.bundles?{bundles}:{}),...(mixed?{sources:deckSources}:{})});
   const commitment=await hash(secret), deck=JSON.parse(secret).items;
   const r={code:code(),players:[player(name,cfg.credits)],settings:cfg,used:JSON.parse(JSON.stringify(used)),recycled,category:pool.label,categoryId:b.category,criteria:pool.criteria,secret,commitment,deck,deckSources,bundles,quota,recycledRoles,lotSize:1,mysteryLot:false,tradeLog:[],tradeOffer:null,round:0,phase:'lobby',leader:null,bid:0,passed:[false],history:[],last:Date.now(),version:0,series:[0],ties:0,game:1};
   fillCPU(r,cfg.cpuCount);rooms.set(r.code,r);return r;
