@@ -14,8 +14,8 @@ function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(
 function code(){let c;do{c=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(rooms.has(c));return c;}
 const itemKey=n=>n.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 // Select related pairs before sealing the deck. Both names remain covered by its commitment.
-function prepareBundles(deck,all,seen,getSource,mixed){
- const scheduled={},inDeck=new Set(deck.map(x=>itemKey(x[0])));
+function prepareBundles(deck,getSource,picks){
+ const scheduled={};
  const words=detail=>new Set(detail.toLowerCase().match(/[\p{L}]{4,}/gu)?.filter(w=>!['with','from','known','about','into','their','classic','powerful','featuring','popular','draft','character','series','iconic'].includes(w))||[]);
  function relation(a,b){
   if(getSource(a)!==getSource(b))return 0;
@@ -23,17 +23,14 @@ function prepareBundles(deck,all,seen,getSource,mixed){
   if(pa&&pb)return 2+Number(pa.role===pb.role)*3+Number(pa.element===pb.element)*4;
   const left=words(a[1]),right=words(b[1]);return 1+[...left].filter(w=>right.has(w)).length*2+(a[1]===b[1]?3:0);
  }
- for(let i=0;i+1<deck.length;i++){
-  if(i!==0&&randomInt(100)>=22)continue;
-  const anchor=deck[i],next=deck[i+1],candidates=deck.slice(i+1);
-  // A mixed deck usually has a different category every round. Draw an unused companion
-  // from that source when possible, respecting both room history and deck uniqueness.
-  if(mixed)candidates.push(...all.filter(x=>getSource(x)===getSource(anchor)&&!inDeck.has(itemKey(x[0]))&&!seen.has(itemKey(x[0]))));
-  let best=null,score=0;
-  for(const row of candidates){const value=relation(anchor,row);if(value>score){best=row;score=value;}}
-  if(!best)continue;
-  const j=deck.indexOf(best);if(j>=0){deck[j]=next;}else{inDeck.delete(itemKey(next[0]));inDeck.add(itemKey(best[0]));}
-  deck[i+1]=best;scheduled[i]=true;i++;
+ // The first bundle must happen while at least two players have space.
+ // Every item remains in the original selected pool, even in category roulette.
+ const first=picks===2?0:randomInt(2);
+ for(let i=first;i+1<deck.length;i++){
+  if(i!==first&&randomInt(100)>=45)continue;
+  let best=i+1,score=relation(deck[i],deck[best]);
+  for(let j=i+2;j<deck.length;j++){const value=relation(deck[i],deck[j]);if(value>score){best=j;score=value;}}
+  [deck[i+1],deck[best]]=[deck[best],deck[i+1]];scheduled[i]=true;i++;
  }
  return scheduled;
 }
@@ -84,7 +81,7 @@ async function create(b,used={}){
    }
    deckItems=shuffle(picked);recycled=recycledRoles.length>0;
   }
-  const bundles=cfg.bundles&&cfg.picks>=2?prepareBundles(deckItems,all,seen,x=>mixed?sourceByName.get(itemKey(x[0])):b.category,mixed):{};
+  const bundles=cfg.bundles&&cfg.picks>=2?prepareBundles(deckItems,x=>mixed?sourceByName.get(itemKey(x[0])):b.category,cfg.picks):{};
   const deckSources=mixed?deckItems.map(x=>sourceByName.get(itemKey(x[0]))):null;
   const secret=JSON.stringify({salt:randomHex(24),category:pool.label,criteria:pool.criteria,items:deckItems,...(cfg.bundles?{bundles}:{}),...(mixed?{sources:deckSources}:{})});
   const commitment=await hash(secret), deck=JSON.parse(secret).items;
@@ -129,18 +126,13 @@ function cpuMove(r){
 function getRoom(b){const r=rooms.get(clean(b.code).toUpperCase());if(!r)fail('Room not found. It may have expired.',404);return r;}
 function auth(r,b){const i=r.players.findIndex(p=>p.token===b.token);if(i<0)fail('Join the room first.',403);return i;}
 function source(r,index){return r.deckSources?.[index]||r.categoryId;}
-function visibleHint(r){
+function visibleHints(r){
  return Array.from({length:r.lotSize||1},(_,j)=>{
-  const index=r.round+j,id=source(r,index),row=r.deck[index],name=row[0].split(' — ')[0],words=name.trim().split(/\s+/).length,profile=window.DraftPowerProfiles?.[name];
-  const clues=[pools[id]?.label||r.category,words===1?'one-word name':words+' words in the name'];
-  if(r.quota)clues.push(rowRole(r,index)+' position');
-  if(id==='superpowers'&&profile)clues.push(profile.role+' ability');
-  else if(id.startsWith('music')){const detail=row[1].split('·').map(x=>x.trim());if(detail.length>1)clues.push(detail.slice(1,3).join(' · '));}
-  else if(['game_characters','mythology','landmarks','cities'].includes(id))clues.push(row[1].split('·')[0].trim());
-  else if(name.length>=3)clues.push('starts with '+Array.from(name)[0].toUpperCase());
-  return clues.join(' · ');
- }).join(' / ');
+  const index=r.round+j,id=source(r,index),row=r.deck[index];
+  return {category:pools[id]?.label||r.category,clue:window.DraftMysteryHints?.hint(id,row,rowRole(r,index))||'A pick from this category.'};
+ });
 }
+function visibleHint(r){return visibleHints(r).map(x=>x.category+' · '+x.clue).join(' / ');}
 const rowRole=(r,index)=>r.quota?window.DraftFinales.rowRole(r.categoryId,r.deck[index]):null;
 function fits(r,roster,indices=[]){return roster.length+indices.length<=r.settings.picks;}
 // A role target is a suggested lineup, never a bidding or trading restriction.
@@ -262,7 +254,7 @@ function revealView(r){
  return {...base,heading:step===0?'The field is set':step===1?'Midway through the competition':'The final stretch',unit:f.unit,limit,leaderboard};
 }
 
-function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,quota:r.quota||null,lotRoles:r.quota&&['auction','result'].includes(r.phase)?Array.from({length:r.lotSize||1},(_,j)=>rowRole(r,r.round+j)):[],totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,cpu:!!p.cpu,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,index:o.index,category:source(r,o.index),role:rowRole(r,o.index)}))})),leader:r.leader,bid:r.bid,openingCPU:r.openingCPU??null,passed:r.passed,history:r.history, lotSize:r.lotSize||1,mysteryLot:!!r.mysteryLot,tradeOffer:r.tradeOffer?tradeNames(r,r.tradeOffer):null,tradeLog:r.tradeLog||[],item:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?{name:'Mystery '+((r.lotSize||1)>1?'bundle':'lot'),description:'Category hint: '+visibleHint(r),mystery:true}:{name:r.deck[r.round][0],description:r.deck[r.round][1],category:source(r,r.round)}):null,lotItems:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?[]:Array.from({length:r.lotSize||1},(_,j)=>({name:r.deck[r.round+j][0],description:r.deck[r.round+j][1],category:source(r,r.round+j)}))):[]};if(r.phase==='finished'){const reveal=revealView(r);if(reveal){s.reveal=reveal;const winner=r.battle?r.battle.winner:r.finale?.winner;s.series=r.series.slice();if(winner!==null&&winner!==undefined)s.series[winner]--;else s.ties=Math.max(0,s.ties-1);}else{s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;if(r.finale)s.finale=r.finale;}}return s;}
+function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,quota:r.quota||null,lotRoles:r.quota&&['auction','result'].includes(r.phase)?Array.from({length:r.lotSize||1},(_,j)=>rowRole(r,r.round+j)):[],totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,cpu:!!p.cpu,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,index:o.index,category:source(r,o.index),role:rowRole(r,o.index)}))})),leader:r.leader,bid:r.bid,openingCPU:r.openingCPU??null,passed:r.passed,history:r.history, lotSize:r.lotSize||1,mysteryLot:!!r.mysteryLot,tradeOffer:r.tradeOffer?tradeNames(r,r.tradeOffer):null,tradeLog:r.tradeLog||[],item:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?{name:'Mystery '+((r.lotSize||1)>1?'bundle':'lot'),description:visibleHint(r),hints:visibleHints(r),mystery:true}:{name:r.deck[r.round][0],description:r.deck[r.round][1],category:source(r,r.round)}):null,lotItems:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?[]:Array.from({length:r.lotSize||1},(_,j)=>({name:r.deck[r.round+j][0],description:r.deck[r.round+j][1],category:source(r,r.round+j)}))):[]};if(r.phase==='finished'){const reveal=revealView(r);if(reveal){s.reveal=reveal;const winner=r.battle?r.battle.winner:r.finale?.winner;s.series=r.series.slice();if(winner!==null&&winner!==undefined)s.series[winner]--;else s.ties=Math.max(0,s.ties-1);}else{s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;if(r.finale)s.finale=r.finale;}}return s;}
 function action(r,i,b){
   if(['tradeOffer','tradeAccept','tradeDecline','tradeCancel','tradeFinish'].includes(b.action))trade(r,i,b);
   else if(b.action==='reveal'){const plan=revealPlan(r);if(i!==0||r.phase!=='finished'||!plan||r.revealStep===undefined||r.revealStep>=plan.total)fail('Only the host can advance an active finale.');r.revealStep++;}
