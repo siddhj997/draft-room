@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');global.window=global;global.crypto=require('node:crypto').webcrypto;
-for(const name of ['pools','new-pools','scenic-pools','bonus-pools','film-judging','pokemon-matchups','character-finales','finales','marvel-profiles','marvel-story','engine'])require('../docs/'+name);
+for(const name of ['pools','new-pools','scenic-pools','bonus-pools','film-judging','rating-balance','pokemon-matchups','character-finales','finales','marvel-profiles','marvel-story','engine'])require('../docs/'+name);
 const E=DraftEngine,D=DraftFinales,C=DraftCharacterFinales;
 const vm=require('node:vm'),fs=require('node:fs');const app=fs.readFileSync(require.resolve('../docs/app.js'),'utf8');
 const ctx=vm.createContext({window:global,DraftPools,DraftFinales,DraftEngine,document:{getElementById:()=>null},console});vm.runInContext(app.slice(0,app.lastIndexOf('(async()=>{try{cats=')),ctx);
@@ -8,7 +8,11 @@ const render=(fn,state)=>{ctx.testState=state;return vm.runInContext(fn+'(testSt
 const poolItem=(id,n)=>DraftPools[id].items.find(x=>x[0]===n);
 const make=(id,groups)=>{const deck=groups.flat().map(n=>poolItem(id,n));return {categoryId:id,commitment:'deadbeef',deck,players:groups.map((ns,i)=>({name:'Team '+(i+1),roster:ns.map((_,j)=>({index:groups.slice(0,i).reduce((n,x)=>n+x.length,0)+j,price:2}))}))};};
 const film=D.run(make('movies',[['Hidden Figures'],['The Super Mario Bros. Movie']]));
-assert.equal(film.winner,0);assert.equal(film.entries[0].name,'Hidden Figures');assert.ok(film.entries[0].total-film.entries[1].total>10);assert.ok(film.reason.includes('Story'));assert.equal(Object.keys(DraftFilmNotes).length,DraftPools.movies.items.length);
+assert.equal(film.winner,0);assert.equal(film.entries[0].name,'Hidden Figures');assert.ok(film.entries[0].total-film.entries[1].total>0&&film.entries[0].total-film.entries[1].total<=6);assert.ok(film.reason.includes('Story'));assert.equal(Object.keys(DraftFilmNotes).length,DraftPools.movies.items.length);
+for(const [id,pool] of Object.entries(DraftPools)){
+ for(const item of pool.items)assert(item.slice(2,7).every(v=>Number.isInteger(v)&&v>=88&&v<=99),id+' '+item[0]);
+}
+console.log('PASS: every built-in criterion is between 8.8 and 9.9.');
 console.log('Film example:',film.entries.map(x=>[x.name,x.total]));
 for(const [id,a,b] of [['anime','Beerus','Light Yagami'],['anime','Goku','Tanjiro Kamado'],['anime','Ryomen Sukuna','Satoru Gojo'],['dc','Superman','The Joker'],['starwars','Yoda','Han Solo'],['pokemon','Gyarados','Charizard']]){
  const m=C.matchup(id,C.fighter(id,poolItem(id,a)),C.fighter(id,poolItem(id,b)));assert.equal(m.winner,0,id+' '+a+' versus '+b);assert(m.why.includes(a));console.log(id,a,'over',b,m.scores,m.why);

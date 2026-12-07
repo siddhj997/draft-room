@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');global.window=global;
-require('../docs/pools.js');require('../docs/marvel-profiles.js');require('../docs/marvel-story.js');
+require('../docs/pools.js');require('../docs/rating-balance.js');require('../docs/marvel-profiles.js');require('../docs/marvel-story.js');
 const pool=DraftPools.marvel.items;
 assert.equal(Object.keys(DraftMarvelStory.moves).length,pool.length);
 for(const x of pool)assert(DraftMarvelStory.moves[x[0]],x[0]);
@@ -45,3 +45,4 @@ while(v.reveal){assert(!v.battle&&!v.results&&!v.secret);assert.deepEqual(v.seri
 assert(v.battle&&v.secret&&v.results);assert.equal(v.series[v.battle.winner],1);assert.deepEqual(E.view(room,1).battle,v.battle);
 console.log('PASS host-only chapter reveals, concealed winner, final series update');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');global.window=global;global.crypto=require('node:crypto').webcrypto;
-require('../docs/pools');require('../docs/new-pools');require('../docs/scenic-pools');require('../docs/bonus-pools');require('../docs/finales');require('../docs/marvel-profiles');require('../docs/marvel-story');require('../docs/engine');
+require('../docs/pools');require('../docs/new-pools');require('../docs/scenic-pools');require('../docs/bonus-pools');require('../docs/film-judging');require('../docs/rating-balance');require('../docs/finales');require('../docs/marvel-profiles');require('../docs/marvel-story');require('../docs/engine');
 const E=DraftEngine;
 const ids=['anime','dc','starwars','cars','tv','resorts','pokemon','foods','parks','scenic','flags','brands'];
 (async()=>{

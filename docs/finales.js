@@ -20,7 +20,7 @@ function role(id,x){
  return 'flex';
 }
 function profile(id,t){const v=Array.from({length:5},(_,i)=>avg(t.items.map(x=>x.v[i]))),roles=t.items.map(x=>role(id,x)),known=roles.filter(x=>x!=='flex'),div=new Set(known).size,desired=Math.min(t.items.length,({nfl:4,soccer:4,mlb:4,nhl:3}[id]||3)),balance=desired<=1?100:known.length<2?80:clamp(70+30*Math.min(1,div/desired)-Math.max(0,Math.max(...known.map(k=>known.filter(z=>z===k).length))/known.length-.65)*35,60,100);
- return {v,roles,balance:round(balance),rating:Math.round((avg(v)*.86+balance*.14)*100)/100,strength:avg(v)*.86+balance*.14,coverage:known.length};
+ return {v,roles,balance:round(balance),rating:Math.round((avg(v)*.86+(88+(balance-60)*11/40)*.14)*100)/100,strength:avg(v)*.86+(88+(balance-60)*11/40)*.14,coverage:known.length};
 }
 function pick(items,weights,rng){let x=rng()*sum(weights);for(let i=0;i<items.length;i++){x-=weights[i];if(x<0)return i;}return items.length-1;}
 function summary(a,b,sa,sb,periods,names){const win=sa>sb?a:b,margin=Math.abs(sa-sb);let text=win.name+' prevailed by '+margin+'.';if(periods.length>1){const h=periods[0],lead=h[0]===h[1]?null:h[0]>h[1]?a:b;if(lead&&lead.i!==win.i)text+=' '+win.name+' recovered from an early deficit.';}return text;}
@@ -102,7 +102,7 @@ function collection(id,ts,rng){
   const tag=t.items.map(x=>tags(id,x)),n=t.items.length,known=tag.filter(x=>x.length),unique=new Set(known.flat()),artists=new Set(t.items.map(x=>x.name.split(' — ').at(-1).toLowerCase())).size;
   let pairs=0,shared=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(tag[i].length&&tag[j].length){pairs++;if(tag[i].some(x=>tag[j].includes(x)))shared++;}
   const cohesion=pairs?80+17*shared/pairs:85,diversity=n===1?90:known.length<2?85:clamp(72+25*Math.min(1,unique.size/Math.min(n,4)),0,100);
-  return [cohesion,.6*diversity+.4*(72+25*artists/n)];
+  return [88+(cohesion-72)*11/25,88+(.6*diversity+.4*(72+25*artists/n)-72)*11/25];
  }
  const entries=ts.flatMap(t=>t.items.map(x=>({team:t.i,name:x.name,values:x.v,total:Math.round(weighted(x.v,itemWeights)*100)/100,note:id==='movies'?window.DraftFilmNotes?.[x.name]||x.desc:''}))).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
  const rows=ts.map(t=>{const v=criteria.map((_,i)=>avg(t.items.map(x=>x.v[i])));if(music)v.push(...playlist(t));const total=round(weighted(v));return {i:t.i,values:v.map(round),total};}).sort((a,b)=>b.total-a.total||a.i-b.i);
@@ -114,7 +114,7 @@ function collection(id,ts,rng){
  const stars=entries.filter(x=>x.team===w.i).slice(0,2);
  return ts[w.i].name+' wins by '+round(w.total-runner.total)+' points over '+ts[runner.i].name+'. '+(positive.length?'The biggest weighted advantages were '+positive.map(x=>x.label+' (+'+round(x.delta)+')').join(', ')+'. ':'')+(negative?'The runner-up was stronger in '+negative.label+'; that did not offset the other advantages. ':'')+'Leading picks: '+stars.map(x=>x.name+' ('+x.total.toFixed(2)+'/100)').join(', ')+'.';
  })();
- const model=id==='movies'?'Film-by-film editorial ratings: story and performances make up 55%, with entertainment, influence and replay value accounting for the rest. Voice performances are judged on their own merits; popularity is not a proxy for craft.':music?'Individual song criteria carry 80% of the team score; playlist cohesion and artist/genre variety carry 20%. Genre metadata gaps receive a neutral estimate.':'Each pick is judged on the five displayed criteria. Team score is the average of weighted individual scores; no price, fame-only bonus, or random upset is applied.';
+ const model=id==='movies'?'Closely balanced film-by-film editorial draft ratings: story and performances make up 55%, with entertainment, influence and replay value accounting for the rest. Voice performances are judged on their own merits; popularity is not a proxy for craft.':music?'Closely balanced individual song criteria carry 80% of the team score; playlist cohesion and artist/genre variety carry 20%. Genre metadata gaps receive a neutral estimate.':'Each pick is judged on five closely balanced criteria. Team score is the average of weighted individual scores; no price, fame-only bonus, or random upset is applied.';
  return {kind:'collection',version:2,title:title(id),winner,ranking:rows.map(x=>x.i),rows,labels,weights,awards,entries,reason,model,metric:'Weighted score / 100'};
 }
 function run(r){const id=r.categoryId,ts=teams(r),rng=seeded(r.commitment);if(window.DraftCharacterFinales?.title(id))return window.DraftCharacterFinales.run(r);if(id==='f1'||id==='golf')return race(id,ts,rng);if(sport(id))return tournament(id,ts,rng);if(title(id)&&id!=='marvel')return collection(id,ts,rng);return null;}
