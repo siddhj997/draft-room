@@ -73,7 +73,7 @@ function award(r,winner,price,reason){const p=r.players[winner];if(p.roster.leng
 function eligible(r){return r.players.map((p,i)=>p.roster.length<r.settings.picks?i:-1).filter(i=>i>=0);}
 function reveal(r){r.openingCPU=null;r.bidCount=0;r.bid=0;r.leader=null;r.passed=r.players.map(p=>p.roster.length>=r.settings.picks);const open=eligible(r);if(open.length===1)award(r,open[0],0,'Automatic allocation');else if(open.every(i=>r.players[i].budget===0))award(r,open[randomInt(open.length)],0,'No credits left · random allocation');else {r.phase='auction';
  const ready=open.filter(i=>r.players[i].budget>0),bots=ready.filter(i=>r.players[i].cpu&&r.players[i].budget>r.settings.picks-r.players[i].roster.length-1);
- // Reserve an opening turn for a CPU in a randomized share of lots.
+ // Give a CPU a shorter reaction time in a randomized share of lots. Humans remain free to act.
  if(bots.length&&randomInt(100)<Math.min(65,Math.round(100*bots.length/ready.length)))r.openingCPU=bots[randomInt(bots.length)];
  }}
 function settle(r){const open=eligible(r);if(r.leader!==null){if(!open.some(i=>i!==r.leader&&!r.passed[i]&&r.players[i].budget>r.bid))award(r,r.leader,r.bid,'No remaining higher bids');}else if(open.every(i=>r.passed[i]))award(r,open[randomInt(open.length)],0,'Everyone passed · random allocation');}
@@ -127,7 +127,7 @@ function action(r,i,b){
   else if(b.action==='start'){if(i!==0||r.phase!=='lobby'||r.players.length!==r.settings.playerCount)fail('All configured players must join; only the host can start.');reveal(r);}
   else if(b.action==='next'){if(r.phase!=='result'||b.round!==r.round+1)fail('This round has already advanced.');if(r.round===r.deck.length-1){r.phase='finished';finish(r);}else{r.round++;reveal(r);}}
   else if(b.action==='bid'||b.action==='pass'){
-    if(!r.players[i]||r.players[i].roster.length>=r.settings.picks||r.phase!=='auction'||b.round!==r.round+1)fail('This auction has ended.');if(r.openingCPU!=null&&i!==r.openingCPU)fail('The CPU is making the opening offer.');if(r.passed[i])fail('You already passed.');if(r.leader===i)fail('You are already the highest bidder.');
+    if(!r.players[i]||r.players[i].roster.length>=r.settings.picks||r.phase!=='auction'||b.round!==r.round+1)fail('This auction has ended.');if(r.passed[i])fail('You already passed.');if(r.leader===i)fail('You are already the highest bidder.');
     if(b.action==='bid'){const amount=b.amount;if(!Number.isInteger(amount)||amount<=r.bid||amount>r.players[i].budget)fail('Enter a whole-credit bid above the current bid, within your budget.');r.openingCPU=null;r.bid=amount;r.leader=i;r.bidCount=(r.bidCount||0)+1;settle(r);}
     else{r.openingCPU=null;r.passed[i]=true;settle(r);}
   }else fail('Unknown action.');r.version++;r.last=Date.now();
