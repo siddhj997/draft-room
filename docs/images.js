@@ -28,7 +28,12 @@ window.DraftImages=(()=>{
  }
  // The index contains links to existing public reference images, not copies.
  const referenceKey=(category,name)=>(category.startsWith('music')?'music':category==='nba_modern'?'nba':category)+'|'+name;
- const known=(category,name)=>(window.DraftImageReferences?.[referenceKey(category,name)]||[]);
+ const extraReferences={
+  'cars|Porsche 911 Turbo S':[{src:'https://images.autozeitung.de/porsche-911-turbo-s-2020-01jpg%2Cid%3D0268387a%2Cb%3Dautozeitung%2Cw%3D910%2Crm%3Dsk.webp',file:'https://www.autozeitung.de/neuer-porsche-911-turbo-s-197432.html',label:'Vehicle reference'},{src:'https://images.finder.porsche.com/a3d5cf4e-0025-4551-b327-32959610f7c3/960',file:'https://finder.porsche.com/de/de-DE/details/porsche-911-turbo-s-gebraucht-XEXNEO?page=18',label:'Vehicle reference'}],
+  'resorts|Soneva Jani':[{src:'https://cdn.maldivestraveller.mv/6dnsy2n9R04IoK8bt9iqK01Aa.jpg',file:'https://maldivestraveller.mv/en/listings/maldives-resorts/soneva-jani',label:'Resort reference'}],
+  'starwars|Darth Vader':[{src:'https://mma.prnewswire.com/media/2554119/Doyle_New_York_Darth_Vader.jpg?p=twitter',file:'https://www.prnewswire.com/news-releases/iconic-darth-vader-costume-grace-kelly-letters-and-truman-capote-musical-to-headline-doyles-stage--screen-auction-302301386.html',label:'Character costume reference'}]
+ };
+ const known=(category,name)=>[...(extraReferences[referenceKey(category,name)]||[]),...(window.DraftImageReferences?.[referenceKey(category,name)]||[])];
  const descFor=(category,name,desc)=>desc||window.DraftPools?.[category]?.items.find(x=>x[0]===name)?.[1]||'';
  const pauseCache=new Map(),badURLs=new Map();
  const tasks=[];let running=0;
@@ -76,6 +81,13 @@ window.DraftImages=(()=>{
   // A real source can still be temporarily unavailable; retry failures on the next visit.
   if(candidates.length)return candidates;
   if(category==='anime')return wiki([desc,desc+' (TV series)'],'Series reference (not character portrait)','tv');
+  if(category==='cars'){
+   const base=name.replace(/ (?:GT3 RS|Turbo S|GT500|SRT Demon|STI|Type R|Z06|Pista|Superfast|RS|Stradale|LT)$/,'');
+   const aliases={'Porsche 911 GT3 RS':'Porsche 911 GT3','Porsche 911 Turbo S':'Porsche 911 (992)','McLaren 765LT':'McLaren 720S','Koenigsegg Agera RS':'Koenigsegg Agera','Aston Martin DBS':'Aston Martin DBS Superleggera','Mercedes-AMG One':'Mercedes-AMG ONE','Acura NSX':'Honda NSX','Chevrolet Corvette Z06':'Chevrolet Corvette (C8)'};
+   if(aliases[name]||base!==name)return wiki([aliases[name]||base,base],'Model family reference (not exact trim)','cars');
+  }
+  if(category==='resorts'&&desc)return wiki([desc,desc.split(',')[0]],'Destination reference (not resort photo)');
+
   return [];
  }
  function fallback(el,category,name,desc,compact=false){

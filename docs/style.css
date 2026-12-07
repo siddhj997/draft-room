@@ -145,3 +145,7 @@ hr{border:0;border-top:1px solid var(--line);width:100%;margin:12px 0}
 footer{text-align:left;max-width:1200px;margin:auto;border-top:1px solid var(--line);font-family:'Courier New',monospace;padding:18px 30px 28px}
 @media(max-width:700px){.top{padding:14px 16px}.tag{display:none}main{padding:14px 16px 30px}.hero{grid-template-columns:1fr;gap:20px;padding:18px 0 25px}.hero h1{font-size:72px}.hero-ticket{display:none}.grid.landing-grid{grid-template-columns:1fr;gap:22px}.landing-grid #join{border-left:0;border-top:1px solid var(--ink);padding:20px 0 0}.panel{padding:15px;border-radius:2px}.lot{grid-template-columns:1fr;gap:12px}.lot .item-image{grid-column:1;grid-row:auto;min-height:150px}.lot-info,.lot-controls{grid-column:1}.lot .item-image img{max-height:220px}.lot-top{grid-column:1}.bidnum{font-size:54px}.category-heading{font-size:22px}footer{padding:14px 16px}.hero-copy{gap:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* Keep room creation easy to reach, especially on smaller displays. */
+.hero h1{font-size:clamp(52px,6.8vw,86px)}
+.hero{padding-top:22px;padding-bottom:25px}
+@media(max-width:700px){.hero h1{font-size:clamp(46px,11vw,67px)}.hero{padding:14px 0 20px}.hero h1{max-width:100%;overflow-wrap:normal}.hero p{font-size:15px}}
