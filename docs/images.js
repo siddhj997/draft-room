@@ -8,6 +8,7 @@ window.DraftImages=(()=>{
  const sports={nba:'basketball',nba_modern:'basketball',wnba:'basketball',nfl:'American football',soccer:'footballer',mlb:'baseball',nhl:'ice hockey',tennis:'tennis',f1:'racing driver',golf:'golfer'};
  const iconFor=(category,name)=>category.startsWith('music')?'♫':category==='marvel'?({cosmic:'✦',magic:'✧',energy:'ϟ',psychic:'◉',tech:'⬡',physical:'◆'}[window.DraftMarvelKinds?.[name]]||'✦'):({movies:'▣',games:'◈',properties:'⌂',destinations:'✈',activities:'★',nba:'🏀',nba_modern:'🏀',wnba:'🏀',nfl:'🏈',soccer:'⚽',mlb:'⚾',nhl:'🏒',tennis:'🎾',f1:'🏁',golf:'⛳'}[category]||'◆');
  function info(category,name,desc){
+  const extra=window.DraftExpansionArt?.[category+'|'+name];if(extra)return {titles:[extra.title],label:'Image reference · '+name};
   if(category.startsWith('music')){let artist=name.split(' — ').slice(1).join(' — ').split(/ feat\.| featuring /i)[0];return artist?{titles:[artist,artist+' (singer)',artist+' (band)',artist+' (rapper)'],label:'Artist photo · '+artist}:null;}
   if(category==='marvel'){const actor=actors[name],show=(desc||'').split(' · ')[0].replace(/ season.*$/i,'').replace(/ \(.*$/,'');return actor?{titles:[actor,actor.replace('’',"'"),actor+' (actor)'],label:'Screen performer · '+actor}:show?{titles:[show,show+' (film)',show+' (TV series)'],label:'Screen adaptation reference · '+show}:null;}
   if(category==='properties'||category==='activities'){const match=places.find(([pattern])=>new RegExp(pattern,'i').test(name))||[['','Ancient monument'],['','Photography'],['','Overwater bungalow'],['','Fireworks'],['','Restaurant']][['Private Ancient Wonders Tour','Scenic Photography Tour','Luxury Overwater Bungalow Stay','Disney Fireworks Show','Rooftop Dinner with Skyline Views'].indexOf(name)];if(!match)return null;return {titles:[match[1]],label:(category==='properties'?'Location reference (imaginary property)':'Experience reference')+' · '+match[1]};}
@@ -36,7 +37,7 @@ window.DraftImages=(()=>{
   'resorts|Soneva Jani':[{src:'https://cdn.maldivestraveller.mv/6dnsy2n9R04IoK8bt9iqK01Aa.jpg',file:'https://maldivestraveller.mv/en/listings/maldives-resorts/soneva-jani',label:'Resort reference'}],
   'starwars|Darth Vader':[{src:'https://mma.prnewswire.com/media/2554119/Doyle_New_York_Darth_Vader.jpg?p=twitter',file:'https://www.prnewswire.com/news-releases/iconic-darth-vader-costume-grace-kelly-letters-and-truman-capote-musical-to-headline-doyles-stage--screen-auction-302301386.html',label:'Character costume reference'}]
  };
- const known=(category,name)=>[...(window.DraftBonusReferences?.[referenceKey(category,name)]||[]),...(extraReferences[referenceKey(category,name)]||[]),...(window.DraftExpandedImageReferences?.[referenceKey(category,name)]||[]),...(window.DraftImageReferences?.[referenceKey(category,name)]||[])];
+ const known=(category,name)=>[...(window.DraftExpansionImages?.[referenceKey(category,name)]||[]),...(window.DraftBonusReferences?.[referenceKey(category,name)]||[]),...(extraReferences[referenceKey(category,name)]||[]),...(window.DraftExpandedImageReferences?.[referenceKey(category,name)]||[]),...(window.DraftImageReferences?.[referenceKey(category,name)]||[])];
  const descFor=(category,name,desc)=>desc||window.DraftPools?.[category]?.items.find(x=>x[0]===name)?.[1]||'';
  const pauseCache=new Map(),badURLs=new Map();
  const tasks=[];let running=0;
@@ -128,7 +129,10 @@ window.DraftImages=(()=>{
   });
  }
  async function show(el,category,name,desc='',compact=false){
-  if(!el||!name)return;desc=descFor(category,name,desc);fallback(el,category,name,desc,compact,true);
+  if(!el||!name)return;
+  const original=window.DraftSetupPhotos?.[category+'|'+name];
+  if(original){const img=document.createElement('img');img.alt=name+' · original concept illustration';img.src='data:image/webp;base64,'+original;el.replaceChildren(img);el.hidden=false;return;}
+  desc=descFor(category,name,desc);fallback(el,category,name,desc,compact,true);
   const key=referenceKey(category,name),cached=goodURLs.get(key),direct=[...(cached?[cached]:[]),...known(category,name)];
   for(const ref of direct){if(!el.isConnected)return;if(await renderReference(el,ref,name,compact)){goodURLs.set(key,ref);return;}}
   if(!el.isConnected)return;

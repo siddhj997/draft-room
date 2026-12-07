@@ -1,7 +1,7 @@
 'use strict';
 window.DraftFinales=(()=>{
 const titles={nba:'Basketball tournament',nba_modern:'Basketball tournament',wnba:'Basketball tournament',nfl:'Football tournament',soccer:'Soccer tournament',mlb:'Baseball tournament',nhl:'Hockey tournament',tennis:'Tennis championship',f1:'Grand Prix',golf:'Golf championship',movies:'Film awards',games:'Gaming library awards',destinations:'Dream trip competition',activities:'Vacation experience awards',properties:'Dream property portfolio',marvel:'Multiverse battle',cars:'Dream garage showcase',tv:'Television awards',resorts:'Luxury resort awards',foods:'Ultimate menu competition',parks:'Theme park awards',scenic:'Bucket-list competition',flags:'Flag design awards',brands:'Brand portfolio awards'};
-const title=id=>id.startsWith('music')?'Playlist championship':titles[id]||window.DraftCharacterFinales?.title(id)||'';
+const title=id=>id==='superpowers'?window.DraftPowerFinale?.title||'Superpower showdown':id.startsWith('music')?'Playlist championship':titles[id]||window.DraftCharacterFinales?.title(id)||'';
 const sport=id=>['nba','nba_modern','wnba','nfl','soccer','mlb','nhl','tennis','f1','golf'].includes(id);
 const sum=a=>a.reduce((s,v)=>s+v,0),avg=a=>a.length?sum(a)/a.length:0,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),round=x=>Math.round(x*10)/10;
 function seeded(seed){let s=parseInt(seed.slice(0,8),16)>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
@@ -117,6 +117,6 @@ function collection(id,ts,rng){
  const model=id==='movies'?'Closely balanced film-by-film editorial draft ratings: story and performances make up 55%, with entertainment, influence and replay value accounting for the rest. Voice performances are judged on their own merits; popularity is not a proxy for craft.':music?'Closely balanced individual song criteria carry 80% of the team score; playlist cohesion and artist/genre variety carry 20%. Genre metadata gaps receive a neutral estimate.':'Each pick is judged on five closely balanced criteria. Team score is the average of weighted individual scores; no price, fame-only bonus, or random upset is applied.';
  return {kind:'collection',version:2,title:title(id),winner,ranking:rows.map(x=>x.i),rows,labels,weights,awards,entries,reason,model,metric:'Weighted score / 100'};
 }
-function run(r){const id=r.categoryId,ts=teams(r),rng=seeded(r.commitment);if(window.DraftCharacterFinales?.title(id))return window.DraftCharacterFinales.run(r);if(id==='f1'||id==='golf')return race(id,ts,rng);if(sport(id))return tournament(id,ts,rng);if(title(id)&&id!=='marvel')return collection(id,ts,rng);return null;}
+function run(r){const id=r.categoryId,ts=teams(r),rng=seeded(r.commitment);if(id==='superpowers')return window.DraftPowerFinale.run(r);if(window.DraftCharacterFinales?.title(id))return window.DraftCharacterFinales.run(r);if(id==='f1'||id==='golf')return race(id,ts,rng);if(sport(id))return tournament(id,ts,rng);if(title(id)&&id!=='marvel')return collection(id,ts,rng);return null;}
 return {title,run,profile};
 })();

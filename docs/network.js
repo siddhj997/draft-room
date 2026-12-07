@@ -59,6 +59,47 @@ async function removeMember(ctx,seat){
  await publish(ctx,next,{['members/'+key]:{status:'rejected',reason:'You left or were removed from the room.'},['requests/'+key]:null,['replies/'+key]:null,['departures/'+key]:null,['joins/'+key]:null});
  ctx.members.delete(key);ctx.lastRequests.delete(key);
 }
+// During trading, each participant can submit two standing item bids: their
+// asking price for their own pick and their offer for someone else's pick.
+// Both legs are required. The recipient must independently confirm the swap.
+// Reuse the room's authenticated item (round) and credit (amount) fields.
+function guestTradeBids(state,b){
+ if(b.action==='tradeOffer'){
+  return [{action:'bid',round:b.give+1,amount:Math.max(0,-b.credits)},
+          {action:'bid',round:b.want+1,amount:Math.max(0,b.credits)}];
+ }
+ const offer=state.tradeOffer;
+ if(!offer||b.offerId!==offer.id)throw error('That offer is no longer active.',400);
+ return [{action:b.action==='tradeAccept'?'bid':'pass',round:offer.give+1,amount:0}];
+}
+function receiveTradeBid(ctx,room,i,req){
+ const revision=parseInt(req.id.slice(8,16),16);
+ if(revision!==room.version)throw error('Trading changed. Review the current offer.',400);
+ const index=req.round-1;
+ if(!Number.isInteger(index)||index<0||index>=room.deck.length||!Number.isInteger(req.amount)||req.amount<0||req.amount>1000)throw error('Invalid trade bid.',400);
+ const offer=room.tradeOffer;
+ if(offer){
+  if(index!==offer.give||req.amount!==0)throw error('That offer changed.',400);
+  if(req.action!=='pass'&&req.action!=='bid')throw error('Invalid trade response.',400);
+  E.action(room,i,{action:req.action==='bid'?'tradeAccept':i===offer.from?'tradeCancel':'tradeDecline',offerId:offer.id});return;
+ }
+ if(req.action!=='bid')throw error('There is no active offer.',400);
+ const owner=room.players.findIndex(p=>p.roster.some(x=>x.index===index));
+ if(owner<0)throw error('Choose a drafted pick.',400);
+ ctx.tradeListings ||= new Map();
+ const key=req.id.slice(16,30);
+ if(owner===i){ctx.tradeListings.set(i,{key,version:revision,index,ask:req.amount});return;}
+ const listing=ctx.tradeListings.get(i);
+ if(!listing||listing.key!==key||listing.version!==revision)throw error('Submit both picks again.',400);
+ ctx.tradeListings.delete(i);
+ E.action(room,i,{action:'tradeOffer',give:listing.index,to:owner,want:index,credits:req.amount-listing.ask});
+}
+async function submitGuest(ctx,request,id){
+ await deadline(ctx.ref.child('requests/'+uid).set({id,...request}));
+ const reply=await waitValue(ctx,ctx.ref.child('replies/'+uid),v=>v?.id===id);
+ if(reply.error)throw error(reply.error,400);
+}
+
 function attachHost(ctx){
  listen(ctx,ctx.ref.child('joins'),'child_added',snap=>{
    const key=snap.key,g=snap.val();
@@ -77,7 +118,7 @@ function attachHost(ctx){
      if(i<=0){await ctx.ref.child('requests/'+key).remove();return;}
      if(ctx.lastRequests.get(key)===req.id){await ctx.ref.child('requests/'+key).remove();return;}
      const next=copyRoom(ctx.room);let message='';
-     try{if(req.id.slice(0,8)!==next.commitment.slice(0,8))throw error('This request belongs to an earlier draft.',400);E.action(next,i,{action:req.action,round:req.round,amount:req.amount});}catch(e){message=e.message;}
+     try{if(req.id.slice(0,8)!==next.commitment.slice(0,8))throw error('This request belongs to an earlier draft.',400);if(next.phase==='trade')receiveTradeBid(ctx,next,i,req);else E.action(next,i,{action:req.action,round:req.round,amount:req.amount});}catch(e){message=e.message;}
      await publish(ctx,message?ctx.room:next,{['requests/'+key]:null,['replies/'+key]:{id:req.id,error:message.slice(0,500)}});
      ctx.lastRequests.set(key,req.id);
    }).catch(()=>{});
@@ -157,10 +198,14 @@ async function api(endpoint,b){
      if(b.token!==uid)throw error('Invalid session.',403);
      if(endpoint==='state')return ctx.state;
      if(endpoint==='action'){
-       const id=ctx.state.commitment.slice(0,8)+Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
-       await deadline(ctx.ref.child('requests/'+uid).set({id,action:b.action,round:b.round,amount:b.amount??0}));
-       const reply=await waitValue(ctx,ctx.ref.child('replies/'+uid),v=>v?.id===id);
-       if(reply.error)throw error(reply.error,400);
+       if(ctx.state.phase==='trade'){
+        const requests=guestTradeBids(ctx.state,b),nonce=Array.from(crypto.getRandomValues(new Uint8Array(7)),v=>v.toString(16).padStart(2,'0')).join('');
+        const prefix=ctx.state.commitment.slice(0,8)+ctx.state.version.toString(16).padStart(8,'0')+nonce;
+        for(let n=0;n<requests.length;n++)await submitGuest(ctx,requests[n],prefix+n.toString(16).padStart(2,'0'));
+       }else{
+        const id=ctx.state.commitment.slice(0,8)+Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
+        await submitGuest(ctx,{action:b.action,round:b.round,amount:b.amount??0},id);
+       }
        const snapshot=await deadline(ctx.ref.child('state').once('value'));ctx.state=stateOf(snapshot.val(),ctx.member);return ctx.state;
      }
    }
