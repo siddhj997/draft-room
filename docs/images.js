@@ -1,6 +1,6 @@
 'use strict';
 window.DraftImages=(()=>{
- const cache=new Map(),goodURLs=new Map(),norm=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ const cache=new Map(),goodURLs=new Map(),imageLoads=new Map(),norm=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
  const actors={
  'Infinity Ultron':'Ross Marquand','Strange Supreme':'Benedict Cumberbatch','Dormammu':'Benedict Cumberbatch','The Watcher':'Jeffrey Wright','Loki — God of Stories':'Tom Hiddleston','Thanos — six Stones':'Josh Brolin','Thanos — no Stones':'Josh Brolin','Dark Phoenix':'Sophie Turner','Hela':'Cate Blanchett','Magneto':'Michael Fassbender','Professor X':'Cedric Smith','Cassandra Nova':'Emma Corrin','Apocalypse':'Oscar Isaac','Silver Surfer':'Doug Jones','Ghost Rider':'Nicolas Cage','The Spot':'Jason Schwartzman','Deadpool':'Ryan Reynolds','Wolverine':'Hugh Jackman','Wolverine — Deadpool & Wolverine':'Hugh Jackman','Storm':'Alison Sealy-Smith','Captain Marvel':'Brie Larson','Captain Marvel — Endgame':'Brie Larson','Ego':'Kurt Russell','Nightcrawler':'Alan Cumming','Spider-Man 2099':'Oscar Isaac','Scarlet Witch':'Elizabeth Olsen','Thor':'Chris Hemsworth','Thor — Ragnarok':'Chris Hemsworth','Hulk':'Mark Ruffalo','Hulk — Avengers':'Mark Ruffalo','Iron Man':'Robert Downey Jr.','Iron Man — Hulkbuster':'Robert Downey Jr.','Doctor Strange':'Benedict Cumberbatch','Vision':'Paul Bettany','White Vision':'Paul Bettany','Shang-Chi':'Simu Liu','Spider-Man':'Tom Holland','Spider-Man — Tobey Maguire':'Tobey Maguire','Spider-Man — Andrew Garfield':'Andrew Garfield','Spider-Man — Iron Spider':'Tom Holland','Captain America':'Chris Evans','Captain America — Mjolnir':'Chris Evans','Black Panther':'Chadwick Boseman','Black Panther — Shuri':'Letitia Wright','Ant-Man':'Paul Rudd','Kang':'Jonathan Majors','Quicksilver':'Evan Peters','Mystique':'Jennifer Lawrence','Rogue':'Lenore Zann','Gambit':'A. J. LoCascio','Cyclops':'Ray Chase','Beast':'George Buza','Iceman':'Shawn Ashmore','Juggernaut':'Ryan Reynolds','Colossus':'Stefan Kapičić','Cable':'Josh Brolin','Domino':'Zazie Beetz','Venom':'Tom Hardy','Carnage':'Woody Harrelson','Green Goblin':'Willem Dafoe','Doctor Octopus':'Alfred Molina','Electro':'Jamie Foxx','Sandman':'Thomas Haden Church','Lizard':'Rhys Ifans','Miles Morales':'Shameik Moore','Spider-Gwen':'Hailee Steinfeld','Moon Knight':'Oscar Isaac','Khonshu':'F. Murray Abraham','Agatha Harkness':'Kathryn Hahn','Wong':'Benedict Wong','Ancient One':'Tilda Swinton','Surtur':'Clancy Brown','Odin':'Anthony Hopkins','Gorr':'Christian Bale','Captain Carter':'Hayley Atwell','Arishem':'David Kaye','Ikaris':'Richard Madden','Daredevil':'Charlie Cox','Kingpin':'Vincent D’Onofrio','Blade':'Wesley Snipes','Fantastic Four — Mister Fantastic':'Ioan Gruffudd','Invisible Woman':'Jessica Alba','Human Torch':'Chris Evans','The Thing':'Michael Chiklis','Doctor Doom':'Julian McMahon','Drax':'Dave Bautista','Gamora':'Zoe Saldaña','Groot':'Vin Diesel','Valkyrie':'Tessa Thompson','Winter Soldier':'Sebastian Stan','Black Widow':'Scarlett Johansson','Hawkeye':'Jeremy Renner','Kate Bishop':'Hailee Steinfeld','Yelena Belova':'Florence Pugh','Red Guardian':'David Harbour','Abomination':'Tim Roth','She-Hulk':'Tatiana Maslany','Red Hulk':'Harrison Ford','X-23':'Dafne Keen','Spider-Man Noir':'Nicolas Cage','Spider-Punk':'Daniel Kaluuya','Peter B. Parker':'Jake Johnson','Namor':'Tenoch Huerta','Okoye':'Danai Gurira','Red Skull':'Hugo Weaving','Star-Lord':'Chris Pratt','Nebula':'Karen Gillan','Rocket Raccoon':'Bradley Cooper','Yondu':'Michael Rooker','He Who Remains':'Jonathan Majors','Wasp':'Evangeline Lilly','War Machine':'Don Cheadle','Falcon':'Anthony Mackie','Prowler':'Mahershala Ali','Vulture':'Michael Keaton','Mysterio':'Jake Gyllenhaal','Shuri':'Letitia Wright','Killmonger':'Michael B. Jordan','Ultron':'James Spader','Jane Foster — Mighty Thor':'Natalie Portman','Ms. Marvel':'Iman Vellani','Monica Rambeau':'Teyonah Parris','Wenwu':'Tony Leung Chiu-wai','Heimdall':'Idris Elba','Classic Loki':'Richard E. Grant','Sylvie':'Sophia Di Martino','America Chavez':'Xochitl Gomez','Mantis':'Pom Klementieff','Adam Warlock':'Will Poulter','Malekith':'Christopher Eccleston','Loki — Avengers':'Tom Hiddleston','Jean Grey':'Famke Janssen','Magneto — X-Men \u002797':'Matthew Waterson'};
  const places=[
@@ -118,16 +118,26 @@ window.DraftImages=(()=>{
   const label=document.createElement('div');label.className='art-credit';label.textContent=compact?'':loading?'Loading reference…':'Reference image unavailable';
   card.append(symbol,t,d,label);el.replaceChildren(card);el.hidden=false;
  }
- function renderReference(el,result,name,compact){
-  return new Promise(resolve=>{
-   if(!el.isConnected||badURLs.get(result.src)>Date.now())return resolve(false);
-   const img=document.createElement('img');img.alt=result.label+' — '+name;img.decoding='async';img.referrerPolicy='no-referrer';if(result.fit==='contain'){img.style.objectFit='contain';img.style.background='#fff';img.style.padding=compact?'2px':'12px';}
-
-   let timer,settled=false;const fail=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;badURLs.set(result.src,Date.now()+120000);resolve(false);};
-   img.onerror=fail;
-   img.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;if(!el.isConnected)return resolve(false);el.replaceChildren(img);el.hidden=false;resolve(true);};
-   timer=setTimeout(fail,5000);img.src=result.src;
+ // Share image requests across auction, roster and finale rerenders. A detached
+ // element must not cancel or poison a download that another device view needs.
+ function loadImage(src){
+  if(imageLoads.has(src))return imageLoads.get(src);
+  if(badURLs.get(src)>Date.now())return Promise.resolve(false);
+  const promise=new Promise(resolve=>{
+   const img=document.createElement('img');img.decoding='async';img.referrerPolicy='no-referrer';
+   let timer,settled=false;
+   const complete=ok=>{if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;if(!ok){badURLs.set(src,Date.now()+30000);imageLoads.delete(src);}resolve(ok);};
+   img.onload=()=>complete(true);img.onerror=()=>complete(false);
+   timer=setTimeout(()=>complete(false),15000);img.src=src;
   });
+  imageLoads.set(src,promise);return promise;
+ }
+ async function renderReference(el,result,name,compact){
+  const src=result.src;
+  if(!el.isConnected||!(await loadImage(src))||!el.isConnected)return false;
+  const img=document.createElement('img');img.alt=result.label+' — '+name;img.decoding='async';img.referrerPolicy='no-referrer';
+  if(result.fit==='contain'){img.style.objectFit='contain';img.style.background='#fff';img.style.padding=compact?'2px':'12px';}
+  img.src=src;el.replaceChildren(img);el.hidden=false;return true;
  }
  async function show(el,category,name,desc='',compact=false){
   if(!el||!name)return;
@@ -135,8 +145,10 @@ window.DraftImages=(()=>{
   const original=window.DraftSetupPhotos?.[category+'|'+name];
   if(original){const img=document.createElement('img');img.alt=name+' · original concept illustration';img.src='data:image/webp;base64,'+original;el.replaceChildren(img);el.hidden=false;return;}
   desc=descFor(category,name,desc);fallback(el,category,name,desc,compact,true);
-  const key=referenceKey(category,name),cached=goodURLs.get(key),direct=[...(cached?[cached]:[]),...known(category,name)];
-  for(const ref of direct){if(!el.isConnected)return;if(await renderReference(el,ref,name,compact)){goodURLs.set(key,ref);return;}}
+  const key=referenceKey(category,name),cached=goodURLs.get(key),local=window.DraftLocalImages?.[category+'|'+name];
+  const direct=[...(local?.local?[{...local,src:local.local}]:[]),...(cached?[cached]:[]),...known(category,name)];
+  const tried=new Set();
+  for(const ref of direct){if(!el.isConnected)return;if(tried.has(ref.src))continue;tried.add(ref.src);if(await renderReference(el,ref,name,compact)){goodURLs.set(key,ref);return;}}
   if(!el.isConnected)return;
   if(!cache.has(key)||pauseCache.get(key)<Date.now()){
    pauseCache.delete(key);

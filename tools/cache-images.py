@@ -4,6 +4,7 @@ Only use the original reference candidates; keep attribution in the manifest.
 import concurrent.futures as cf
 import hashlib, io, json, os, pathlib, subprocess, threading, time, urllib.request, urllib.parse
 from PIL import Image, ImageOps
+import cairosvg
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 DEST=ROOT/'docs'/'image-cache'
 DEST.mkdir(exist_ok=True)
@@ -21,6 +22,8 @@ def download(url):
         with urllib.request.urlopen(req,timeout=9) as res:
             raw=res.read(12_000_001)
         if len(raw)>12_000_000:return None
+        if b'<svg' in raw[:4096] or b'<svg' in raw[:4096].lower():
+            raw=cairosvg.svg2png(bytestring=raw,output_width=600,output_height=600,unsafe=False)
         with Image.open(io.BytesIO(raw)) as im:
             im=ImageOps.exif_transpose(im)
             im.thumbnail((760,760),Image.Resampling.LANCZOS)
@@ -40,23 +43,37 @@ def lookup(entry):
     spec=entry.get('spec')
     if not spec:return []
     try:
-        params=urllib.parse.urlencode({'action':'query','format':'json','formatversion':'2','redirects':'1','titles':'|'.join(spec['titles']),'prop':'pageimages|pageprops','piprop':'thumbnail','pithumbsize':'480','pilicense':'free'})
+        params=urllib.parse.urlencode({'action':'query','format':'json','formatversion':'2','redirects':'1','titles':'|'.join(spec['titles']),'prop':'pageimages|pageprops|pageterms','wbptterms':'description','piprop':'thumbnail','pithumbsize':'480','pilicense':'any' if entry['category'] in ('movies','games','tv','anime','dc','starwars','pokemon') else 'free'})
         req=urllib.request.Request('https://en.wikipedia.org/w/api.php?'+params,headers={'User-Agent':'DraftRoom/1.0 (github.com/siddhj997/draft-room)'})
         with urllib.request.urlopen(req,timeout=8) as resp:d=json.load(resp)
-        return [{'src':p['thumbnail']['source'],'file':'https://en.wikipedia.org/wiki/'+urllib.parse.quote(p['title'].replace(' ','_')),'label':spec['label']} for p in d.get('query',{}).get('pages',[]) if p.get('thumbnail') and 'disambiguation' not in p.get('pageprops',{})]
+        def appropriate(p):
+            c=entry['category'];detail=' '.join([p['title'],*p.get('terms',{}).get('description',[])])
+            if c in ('nba','nba_modern','wnba','nfl','soccer','mlb','nhl','tennis','f1','golf'):
+                return any(x in detail.lower() for x in ('player','athlete','racing','driver','golfer','footballer','tennis','basketball','baseball','hockey','quarterback','coach'))
+            return False
+        return [{'src':p['thumbnail']['source'],'file':'https://en.wikipedia.org/wiki/'+urllib.parse.quote(p['title'].replace(' ','_')),'label':spec['label']} for p in d.get('query',{}).get('pages',[]) if p.get('thumbnail') and 'disambiguation' not in p.get('pageprops',{}) and appropriate(p)]
     except Exception:return []
 def process(item):
     key,entry=item
-    for ref in entry['refs'] or lookup(entry):
+    for ref in entry['refs']:
+        filename=get(ref['src'])
+        if filename:return key,{**ref,'local':'./image-cache/'+filename}
+    # The original game already uses Wikipedia athlete photo fallbacks when
+    # a direct reference is absent or fails. Do not invent replacement images.
+    for ref in lookup(entry) if entry['category'] in ('nba','nba_modern','wnba','nfl','soccer','mlb','nhl','tennis','f1','golf') else []:
         filename=get(ref['src'])
         if filename:return key,{**ref,'local':'./image-cache/'+filename}
     return key,None
-manifest={}
+manifest_path=DEST/'index.js'
+manifest=json.loads(manifest_path.read_text(encoding='utf8').split('=',1)[1].strip().rstrip(';')) if manifest_path.exists() else {}
+manifest={k:v for k,v in manifest.items() if k in entries and (DEST/pathlib.Path(v['local']).name).exists()}
+remaining={k:v for k,v in entries.items() if k not in manifest}
+print(f'{len(manifest)} previously cached; retrying {len(remaining)} unavailable entries.',flush=True)
 # Multiple category entries often share a URL. Deduplicate downloads.
 with cf.ThreadPoolExecutor(max_workers=70) as executor:
-    for i,(key,ref) in enumerate(executor.map(process,entries.items()),1):
+    for i,(key,ref) in enumerate(executor.map(process,remaining.items()),1):
         if ref:manifest[key]=ref
-        if i%250==0:print(f'{i}/{len(entries)} reviewed; {len(manifest)} cached',flush=True)
+        if i%250==0:print(f'{i}/{len(remaining)} reviewed; {len(manifest)} cached',flush=True)
 pool.shutdown()
 (DEST/'index.js').write_text('window.DraftLocalImages='+json.dumps(manifest,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf8')
 print(f'Cached {len(manifest)} of {len(entries)} entries; {len(list(DEST.glob("*.webp")))} distinct assets.',flush=True)
