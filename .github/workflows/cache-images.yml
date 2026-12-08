@@ -26,4 +26,4 @@ jobs:
           git add docs/image-cache
           git diff --cached --quiet && exit 0
           git commit -m "Build same-origin reference image cache"
-          git push origin HEAD:refs/heads/image-cache-build
+          git push origin HEAD:refs/heads/image-cache-build-${{ github.run_id }}
