@@ -143,7 +143,22 @@ function run(r){
  }));
  const people=teams.flat(),initial=people.length,live=()=>people.filter(x=>x.active),liveSides=()=>teams.map((t,i)=>t.some(x=>x.active)?i:-1).filter(x=>x>=0);
  const teamName=x=>r.players[x.side].name,events=[],out=[],rescueCount=teams.map(()=>0);let allianceCount=0,scene=0,lastPact=-99,previousActor=null;
- const tactic=x=>r.tactics?.[x.side]??0;
+ let inEncounter=false;
+ const cutoff=Math.max(1,Math.floor(r.deck.length/3));
+ const tactic=x=>(r.settings?.enhanced?r.tacticHistory?.[(scene-(inEncounter?1:0))<cutoff?0:1]?.[x.side]:null)??r.tactics?.[x.side]??0;
+ const namedPairs=[
+  ['Doctor Strange','Wong','Intersecting portals redirect the attack around the defense.'],
+  ['Thor','Iron Man','Thor charges the armored fighter’s energy systems for a combined strike.'],
+  ['Captain America','Iron Man','The shield redirects repulsor energy into a new angle.'],
+  ['Storm','Magneto','Lightning and magnetism constrain the battlefield from separate directions.'],
+  ['Professor X','Jean Grey','Their complementary psychic abilities overwhelm a single defensive focus.'],
+  ['Scarlet Witch','Vision','Chaos magic occupies the defense while density control opens another route.'],
+  ['Rocket Raccoon','Groot','Groot creates mobile cover for the ranged attack.'],
+  ['Spider-Man','Doctor Strange','Portals redirect web-assisted movement into unexpected angles.'],
+  ['Loki — God of Stories','Strange Supreme','Anchored timelines create an opening for layered dimensional magic.']
+ ];
+ const pairFor=(a,h)=>r.settings?.enhanced&&namedPairs.find(([x,y])=>(a.name===x&&h.name===y)||(a.name===y&&h.name===x));
+
  const strength=x=>x.base*x.stamina,attack=(a,b)=>strength(a)*affinity(a,b)*(1+a.strategy/1000)*(tactic(a)===1?1.035:tactic(a)===2?.98:tactic(a)===3&&affinity(a,b)>1?1.025:1),defend=b=>strength(b)*(1+b.durability/1200)*(tactic(b)===2?1.04:tactic(b)===1?.985:1);
  const alternate={
  "Infinity Ultron":"projects a beam from the Mind Stone while the Space Stone strips away @'s escape route",
@@ -204,7 +219,7 @@ function run(r){
   for(const h of sorted.slice(0,3)){
    if(force>=defend(b)*1.04&&helpers.length)break;
    const diversity=h.kind===a.kind?.72:.92;
-   force+=attack(h,b)*diversity*(tactic(a)===3?1.06:1);helpers.push(h);
+   force+=attack(h,b)*diversity*(tactic(a)===3?1.06:1)*(pairFor(a,h)?1.08:1);helpers.push(h);
   }
   return helpers.length&&a.tier>=b.tier-1&&helpers.every(h=>h.tier<=a.tier&&!solo(h,b))&&force>=defend(b)*1.04?{a,b,helpers,force}:null;
  }
@@ -343,7 +358,7 @@ function run(r){
  }
  // One dramatic scene per elimination. No arbitrary energy ticks, disconnected fights, or resurrected eliminated characters.
  while(liveSides().length>1){
-  const {a,b,helpers,coalition}=choose();scene++;
+  const {a,b,helpers,coalition}=choose();scene++;inEncounter=true;
   const groupMembers=[a,...helpers],sides=[...new Set(groupMembers.map(x=>x.side))],final=liveSides().length===2&&teams[b.side].filter(x=>x.active).length===1;
   if(coalition){
    allianceCount++;lastPact=scene;
@@ -354,7 +369,7 @@ function run(r){
   const named=rival(a,b),title=coalition?'The combined strike':helpers.length?'A coordinated takedown':named?'Old rivals, new battlefield':matchupTitle(a,b);
   if(!final&&named)log('rivalry',matchupTitle(a,b),a.name+' and '+b.name+' recognize a familiar rival across the battlefield. This is a fight neither can afford to ignore.',[a,b],{side:a.side,targetSide:b.side});
   // Credit assists only to characters who actually appear in the narrated combination.
-  const cinematic=encounterContext(a,b,helpers,coalition,final);b.active=false;pressure(a);a.elims++;a.impact+=b.tier*2+(final?5:0);
+  const cinematic=encounterContext(a,b,helpers,coalition,final),combo=helpers.map(h=>pairFor(a,h)).find(Boolean);if(combo&&!coalition)cinematic.mechanics+=' Signature combination: '+combo[0]+' + '+combo[1]+'. '+combo[2]+' Supporting force ×1.08 for that pair.';b.active=false;pressure(a);a.elims++;a.impact+=b.tier*2+(final?5:0);
   helpers.forEach(h=>{pressure(h);h.assists++;h.impact+=b.tier;});
   log('elimination',final?'The deciding moment':title,narration(a,b,helpers),[...groupMembers,b],{actor:a.name,target:b.name,assists:helpers.map(h=>h.name),side:a.side,targetSide:b.side,teamOut:!teams[b.side].some(x=>x.active),cinematic});
   previousActor=a;
@@ -365,7 +380,7 @@ function run(r){
   if(coalition&&!final){
    log('alliance-end','The pact is over',threatText(b)+' With their common opponent gone, '+list(sides.map(i=>r.players[i].name))+' are rivals again. Each team must now fight for itself.',groupMembers,{side:a.side});
   }
-  if(scene>initial)throw Error('Battle did not converge.');
+  inEncounter=false;if(scene>initial)throw Error('Battle did not converge.');
  }
  function threatText(b){return b.name+' has been eliminated.';}
  const winner=liveSides()[0],survivors=teams.map(t=>t.filter(x=>x.active).map(x=>x.name)),ranking=[winner,...out.reverse()];

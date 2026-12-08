@@ -70,7 +70,7 @@
     "draftRoomsV5": {
       "$code": {
         ".read": "auth != null && data.child('hostUid').val() === auth.uid",
-        ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('expires').isNumber() && newData.child('expires').val() > now && newData.child('expires').val() <= now + 21660000 && !newData.child('members').exists() && !newData.child('joins').exists() && !newData.child('requests').exists() && !newData.child('replies').exists() && !newData.child('departures').exists()) || (data.exists() && data.child('hostUid').val() === auth.uid && (!newData.exists() || newData.child('hostUid').val() === auth.uid)))",
+        ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('expires').isNumber() && newData.child('expires').val() > now && newData.child('expires').val() <= now + 21660000 && !newData.child('members').exists() && !newData.child('joins').exists() && !newData.child('requests').exists() && !newData.child('replies').exists() && !newData.child('departures').exists() && !newData.child('handoff').exists()) || (data.exists() && data.child('hostUid').val() === auth.uid && (!newData.exists() || newData.child('hostUid').val() === auth.uid || (data.child('handoff').child('accepted').val() === true && newData.child('hostUid').val() === data.child('handoff').child('target').val() && data.child('members').child(newData.child('hostUid').val()).child('status').val() === 'accepted' && newData.child('handoff').child('snapshot').isString() && newData.child('members').child(auth.uid).child('status').val() === 'accepted'))))",
         ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.hasChildren(['hostUid','expires','accepting','state'])",
         "hostUid": {
           ".validate": "newData.isString()"
@@ -159,6 +159,25 @@
         },
         "$other": {
           ".validate": false
+        },
+        "handoff": {
+          ".validate": "newData.hasChildren(['target','seat','accepted']) && newData.child('target').val() !== newData.parent().child('hostUid').val() || newData.hasChildren(['target','seat','accepted','snapshot']) && newData.child('accepted').val() === true && newData.child('target').val() === newData.parent().child('hostUid').val()",
+          "target": {
+            ".validate": "newData.isString() && newData.parent().parent().child('members').child(newData.val()).child('status').val() === 'accepted'"
+          },
+          "seat": {
+            ".validate": "newData.isString() && newData.val() === newData.parent().parent().child('members').child(newData.parent().child('target').val()).child('seat').val()"
+          },
+          "accepted": {
+            ".write": "auth != null && data.parent().child('target').val() === auth.uid && data.val() === false && newData.val() === true && data.parent().parent().child('members').child(auth.uid).child('status').val() === 'accepted' && data.parent().parent().child('expires').val() > now",
+            ".validate": "newData.isBoolean()"
+          },
+          "snapshot": {
+            ".validate": "newData.isString() && newData.val().length <= 1000000"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },
@@ -193,6 +212,45 @@
         },
         "s4": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+        }
+      }
+    },
+    "draftRoomChatsV1": {
+      "$code": {
+        ".read": "auth != null && root.child('draftRoomsV5').child($code).child('expires').val() > now && (root.child('draftRoomsV5').child($code).child('hostUid').val() === auth.uid || root.child('draftRoomsV5').child($code).child('members').child(auth.uid).child('status').val() === 'accepted')",
+        ".write": "auth != null && root.child('draftRoomsV5').child($code).child('hostUid').val() === auth.uid && !newData.exists()",
+        "$uid": {
+          ".write": "auth != null && ((root.child('draftRoomsV5').child($code).child('hostUid').val() === auth.uid && !newData.exists()) || (auth.uid === $uid && root.child('draftRoomsV5').child($code).child('expires').val() > now && (root.child('draftRoomsV5').child($code).child('hostUid').val() === auth.uid || root.child('draftRoomsV5').child($code).child('members').child(auth.uid).child('status').val() === 'accepted') && newData.exists() && newData.child('last').isNumber() && newData.child('last').val() >= now - 30000 && newData.child('last').val() <= now + 30000 && (!data.exists() || newData.child('last').val() >= data.child('last').val() + 1500)))",
+          ".validate": "newData.hasChildren(['last','slot','messages'])",
+          "last": {
+            ".validate": "newData.isNumber()"
+          },
+          "slot": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 20 && newData.val() % 1 === 0"
+          },
+          "messages": {
+            "$slot": {
+              ".validate": "$slot.matches(/^(0|[1-9]|1[0-9])$/) && newData.hasChildren(['id','seat','text','time'])",
+              "id": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{12}$/)"
+              },
+              "seat": {
+                ".validate": "newData.isString() && newData.val().length === 16 && (root.child('draftRoomsV5').child($code).child('hostUid').val() === auth.uid || newData.val() === root.child('draftRoomsV5').child($code).child('members').child($uid).child('seat').val())"
+              },
+              "text": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 240"
+              },
+              "time": {
+                ".validate": "newData.isNumber() && newData.val() <= newData.parent().parent().parent().child('last').val()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     }
