@@ -161,6 +161,40 @@
           ".validate": false
         }
       }
+    },
+    "ratingFeedbackV1": {
+      ".read": "auth != null",
+      "$report": {
+        ".write": "auth != null && !data.exists() && newData.exists() && $report.matches(/^[a-f0-9]{64}$/)",
+        ".validate": "newData.hasChildren(['item', 'model', 'reason', 's0', 's1', 's2', 's3', 's4'])",
+        "item": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+        },
+        "model": {
+          ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1)"
+        },
+        "reason": {
+          ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3)"
+        },
+        "$other": {
+          ".validate": false
+        },
+        "s0": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+        },
+        "s1": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+        },
+        "s2": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+        },
+        "s3": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+        },
+        "s4": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+        }
+      }
     }
   }
 }

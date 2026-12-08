@@ -1,0 +1,72 @@
+[
+  {
+    "category": "movies",
+    "name": "Inside Out 2",
+    "model": "original",
+    "scores": [
+      95,
+      95,
+      96,
+      95,
+      95
+    ],
+    "reason": "Rating too high",
+    "count": 2
+  },
+  {
+    "category": "vacation_all",
+    "name": "Iguaz\u00fa Falls",
+    "model": "original",
+    "scores": [
+      94,
+      93,
+      89,
+      90,
+      89
+    ],
+    "reason": "Rating too low",
+    "count": 1
+  },
+  {
+    "category": "vacation_all",
+    "name": "Tokyo, Japan",
+    "model": "original",
+    "scores": [
+      93,
+      90,
+      89,
+      92,
+      92
+    ],
+    "reason": "Rating too low",
+    "count": 1
+  },
+  {
+    "category": "vacation_all",
+    "name": "Rio de Janeiro, Brazil",
+    "model": "original",
+    "scores": [
+      88,
+      89,
+      92,
+      92,
+      92
+    ],
+    "reason": "Rating too low",
+    "count": 1
+  },
+  {
+    "category": "marvel",
+    "name": "The Watcher",
+    "model": "alpha",
+    "scores": [
+      97,
+      98,
+      98,
+      99,
+      97
+    ],
+    "reason": "Rating too low",
+    "count": 1
+  }
+]

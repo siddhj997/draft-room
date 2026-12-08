@@ -16,7 +16,7 @@ async function init(){
    await a.setPersistence(firebase.auth.Auth.Persistence.SESSION);
    const info=saved();if(info&&(!previous||previous.uid!==info.uid))throw error('The saved Firebase sign-in has not been restored. Try restoring again without closing this tab.',409);
    const user=previous||(await a.signInAnonymously()).user;
-   uid=user.uid;db=firebase.database();
+   uid=user.uid;db=firebase.database();window.DraftFeedback?.init(db);
    db.ref('.info/connected').on('value',s=>{online=s.val()===true;});
  })().catch(e=>{ready=null;throw explain(e);});
  return deadline(ready);
@@ -32,7 +32,7 @@ function watchGuest(ctx){listen(ctx,ctx.ref.child('state'),'value',s=>{const v=s
 function stateOf(raw,seat){const v=JSON.parse(raw);v.me=v.players.findIndex(p=>p.seat===seat);if(v.me<0)throw error('You are no longer in this room.',404);return v;}
 function listen(ctx,ref,event,fn){const handler=s=>{if(current===ctx)fn(s);};ref.on(event,handler,e=>{if(current===ctx)ctx.problem=Object.assign(explain(e),{status:503});});ctx.unsub.push(()=>ref.off(event,handler));}
 function enqueue(ctx,fn){const result=ctx.queue.then(()=>{if(current!==ctx)throw error('Room closed.',404);return fn();});ctx.queue=result.catch(e=>{console.warn('Room update:',e.message);});return result;}
-async function publish(ctx,next,extra={}){store({role:'host',code:ctx.code,uid,room:ctx.room,pending:next});await deadline(ctx.ref.update({state:JSON.stringify(E.view(next,0)),accepting:next.phase==='lobby'&&next.players.length<next.settings.playerCount,...extra}));ctx.room=next;store({role:'host',code:ctx.code,uid,room:next});scheduleCPU(ctx);}
+async function publish(ctx,next,extra={}){store({role:'host',code:ctx.code,uid,room:ctx.room,pending:next});await deadline(ctx.ref.update({state:JSON.stringify(E.view(next,0)),accepting:next.phase==='lobby'&&next.players.length<next.settings.playerCount,...extra}));ctx.room=next;store({role:'host',code:ctx.code,uid,room:next});await window.DraftFeedback?.archive(next.ratingFeedback).catch(()=>{});scheduleCPU(ctx);}
 function scheduleCPU(ctx){
  clearTimeout(ctx.cpuTimer);
  if(current!==ctx||ctx.role!=='host'||!E.cpuMove(ctx.room))return;
@@ -143,7 +143,7 @@ async function resume(){
    ctx.room=room;E.rooms.set(room.code,room);
    for(const [key,m] of Object.entries(remote.members||{}))if(m.status==='accepted'&&room.players.some(p=>p.seat===m.seat))ctx.members.set(key,m.seat);
    for(const [key,r] of Object.entries(remote.replies||{}))if(r.id)ctx.lastRequests.set(key,r.id);
-   store({role:'host',code:ctx.code,uid,room});attachHost(ctx);scheduleCPU(ctx);
+   store({role:'host',code:ctx.code,uid,room});attachHost(ctx);await window.DraftFeedback?.archive(room.ratingFeedback).catch(()=>{});scheduleCPU(ctx);
    return {token:room.players[0].token,state:E.view(room,0)};
   }
   const member=(await read(ctx.ref.child('members/'+uid))).val();
@@ -191,7 +191,7 @@ async function api(endpoint,b){
    if(!online)throw error('Firebase is reconnecting. Check your internet connection.');
    if(ctx.role==='host'){
      if(b.token!==ctx.room.players[0].token)throw error('Invalid session.',403);
-     if(endpoint==='state')return E.view(ctx.room,0);
+     if(endpoint==='state'){window.DraftFeedback?.flush();return E.view(ctx.room,0);}
      if(endpoint==='action')return enqueue(ctx,async()=>{let next=copyRoom(ctx.room);if(b.action==='rematch'){next=await E.rematch(next,b);await publish(ctx,next,{expires:Date.now()+21600000});}else if(b.action==='remove'){await removeMember(ctx,b.seat);next=ctx.room;}else{E.action(next,0,b);await publish(ctx,next);}return E.view(next,0);});
    }else{
      if(b.token!==uid)throw error('Invalid session.',403);
