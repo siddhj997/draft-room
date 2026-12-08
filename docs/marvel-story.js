@@ -143,7 +143,8 @@ function run(r){
  }));
  const people=teams.flat(),initial=people.length,live=()=>people.filter(x=>x.active),liveSides=()=>teams.map((t,i)=>t.some(x=>x.active)?i:-1).filter(x=>x>=0);
  const teamName=x=>r.players[x.side].name,events=[],out=[],rescueCount=teams.map(()=>0);let allianceCount=0,scene=0,lastPact=-99,previousActor=null;
- const strength=x=>x.base*x.stamina,attack=(a,b)=>strength(a)*affinity(a,b)*(1+a.strategy/1000),defend=b=>strength(b)*(1+b.durability/1200);
+ const tactic=x=>r.tactics?.[x.side]??0;
+ const strength=x=>x.base*x.stamina,attack=(a,b)=>strength(a)*affinity(a,b)*(1+a.strategy/1000)*(tactic(a)===1?1.035:tactic(a)===2?.98:tactic(a)===3&&affinity(a,b)>1?1.025:1),defend=b=>strength(b)*(1+b.durability/1200)*(tactic(b)===2?1.04:tactic(b)===1?.985:1);
  const alternate={
  "Infinity Ultron":"projects a beam from the Mind Stone while the Space Stone strips away @'s escape route",
  "Strange Supreme":"surrounds @ with a web of summoned mystical creatures and closes a protective spell around himself",
@@ -192,7 +193,7 @@ function run(r){
  const log=(type,title,text,chars=[],extra={})=>events.push({turn:scene,type,title,text,characters:[...new Set(chars.map(x=>typeof x==='string'?x:x.name))],...extra});
  const list=a=>a.length<2?a[0]||'':a.length===2?a.join(' and '):a.slice(0,-1).join(', ')+', and '+a.at(-1);
  const nameList=a=>list(a.map(x=>x.name));
- const pressure=x=>{x.uses++;x.stamina=Math.max(.63,x.stamina*.91);};
+ const pressure=x=>{x.uses++;x.stamina=Math.max(.63,x.stamina*(tactic(x)===2?.94:tactic(x)===1?.895:.91));};
  const matchupTitle=(a,b)=>a.name+' vs. '+b.name;
  // Only a viable power advantage (including explicit combined power) can cause an elimination.
  const solo=(a,b)=>a.tier>=b.tier&&attack(a,b)>=defend(b)*.999;
@@ -203,7 +204,7 @@ function run(r){
   for(const h of sorted.slice(0,3)){
    if(force>=defend(b)*1.04&&helpers.length)break;
    const diversity=h.kind===a.kind?.72:.92;
-   force+=attack(h,b)*diversity;helpers.push(h);
+   force+=attack(h,b)*diversity*(tactic(a)===3?1.06:1);helpers.push(h);
   }
   return helpers.length&&a.tier>=b.tier-1&&helpers.every(h=>h.tier<=a.tier&&!solo(h,b))&&force>=defend(b)*1.04?{a,b,helpers,force}:null;
  }
@@ -317,6 +318,29 @@ function run(r){
   const prior=b.stamina<.8?' After the earlier exchanges, '+b.name+' has less reserve to sustain the defense.':'';
   return scene%3===0?counter+' '+assault+prior+' '+finish:scene%3===1?assault+' '+counter+prior+' The defense gives way. '+finish:counter+prior+' '+assault+' '+finish;
  }
+ const dialogue={
+  'Iron Man':['That opening is going to cost you.','I need a different angle.'],
+  'Captain America':['We hold the line.','Stay together. No one faces this alone.'],
+  'Spider-Man':['Okay, that is definitely not the plan.','I can work with that.'],
+  'Thor':['Let the storm answer.','Then I shall meet you head-on.'],
+  'Doctor Strange':['There is a way through this.','Distance is not your defense.'],
+  'Scarlet Witch':['The rules here can change.','You have not seen what this field can do.'],
+  'Thanos':['You mistake strength for control.','This contest ends on my terms.'],
+  'Galactus':['Your world is but a fragment of this field.','You cannot contain a force of this scale.'],
+  'Loki':['An interesting little diversion.','You have left a rather useful opening.'],
+  'Deadpool':['Can we get a replay of that?','Well, this is an awkward matchup.'],
+  'Wolverine':['I can keep going.','Not backing down.']
+ };
+ const lines={cosmic:['Your reach ends here.','This field is mine to command.'],realm:['Your way back is closing.','This is not your dimension.'],magnetic:['Your own equipment gives me an opening.','The field is already shifting.'],tech:['I have another approach.','Let us see whether that defense holds.'],mind:['Focus. That is your weakness.','I can sense the opening.'],leader:['Hold your position.','We move together.'],energy:['I will take the next opening.','Keep your distance.'],regen:['I am still in this.','I can keep going.']};
+ function quote(x,other){const pool=dialogue[x.name]||dialogue[Object.keys(dialogue).find(k=>x.name.startsWith(k+' —'))]||lines[x.kind]||['The next move is mine.','I will not give up this ground.'];return x.name+': “'+pool[(scene+x.uses)%pool.length]+'”';}
+ const locations=['the suspended skybridge','the fractured plaza','a field of floating debris','the ruined transit concourse','the shifting edge of the arena'];
+ function encounterContext(a,b,helpers,coalition,final){
+  const af=affinity(a,b),relative=a.tier-b.tier,force=attack(a,b),guard=defend(b);
+  const opening=final?'Only the final objective remains.':helpers.length?'At '+locations[(scene+helpers.length)%locations.length]+', the supporting fighters split the opponent’s attention.':'The encounter shifts to '+locations[scene%locations.length]+'.';
+  const mechanics=helpers.length?'The advantage is collective: '+a.name+' brings '+window.DraftMarvelProfiles[a.name].power+', while '+nameList(helpers)+' supports the approach.':relative>=2?'The gap in modeled power tiers is decisive ('+a.tier+' vs '+b.tier+').':af>1?'The ability matchup favors '+a.name+' (×'+af.toFixed(2)+'); '+b.name+' must defend against a specific counter.':force>=guard?'The attack has enough modeled force to break the defense at the current stamina.':'The encounter is resolved using the established tier and strength tie-break.';
+  const stamina=b.stamina<.85?b.name+' enters with less reserve after prior exchanges.':'';
+  return {opening,mechanics:mechanics+(stamina?' '+stamina:''),dialogue:[quote(b,a),quote(a,b)]};
+ }
  // One dramatic scene per elimination. No arbitrary energy ticks, disconnected fights, or resurrected eliminated characters.
  while(liveSides().length>1){
   const {a,b,helpers,coalition}=choose();scene++;
@@ -330,9 +354,9 @@ function run(r){
   const named=rival(a,b),title=coalition?'The combined strike':helpers.length?'A coordinated takedown':named?'Old rivals, new battlefield':matchupTitle(a,b);
   if(!final&&named)log('rivalry',matchupTitle(a,b),a.name+' and '+b.name+' recognize a familiar rival across the battlefield. This is a fight neither can afford to ignore.',[a,b],{side:a.side,targetSide:b.side});
   // Credit assists only to characters who actually appear in the narrated combination.
-  b.active=false;pressure(a);a.elims++;a.impact+=b.tier*2+(final?5:0);
+  const cinematic=encounterContext(a,b,helpers,coalition,final);b.active=false;pressure(a);a.elims++;a.impact+=b.tier*2+(final?5:0);
   helpers.forEach(h=>{pressure(h);h.assists++;h.impact+=b.tier;});
-  log('elimination',final?'The deciding moment':title,narration(a,b,helpers),[...groupMembers,b],{actor:a.name,target:b.name,assists:helpers.map(h=>h.name),side:a.side,targetSide:b.side,teamOut:!teams[b.side].some(x=>x.active)});
+  log('elimination',final?'The deciding moment':title,narration(a,b,helpers),[...groupMembers,b],{actor:a.name,target:b.name,assists:helpers.map(h=>h.name),side:a.side,targetSide:b.side,teamOut:!teams[b.side].some(x=>x.active),cinematic});
   previousActor=a;
   if(!teams[b.side].some(x=>x.active)){
    out.push(b.side);

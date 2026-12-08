@@ -59,7 +59,7 @@ function combo(kit){
 function build(r,p,i){
  const kit=p.roster.map(o=>{const row=r.deck[o.index],profile=P[row[0]];if(!profile)throw Error('Missing power: '+row[0]);return {name:row[0],...profile,rating:avg(row.slice(2,7))};});
  const roles=[...new Set(kit.map(x=>x.role))],combos=combo(kit);
- return {i,name:p.name,kit,roles,combos,base:round(avg(kit.map(x=>x.rating))),balance:round(roles.length/Math.min(5,kit.length)*100)};
+ return {i,name:p.name,kit,roles,combos,tactic:r.tactics?.[i]??0,base:round(avg(kit.map(x=>x.rating))),balance:round(roles.length/Math.min(5,kit.length)*100)};
 }
 function seedRandom(seed){let z=parseInt(seed.slice(0,8),16)>>>0;return ()=>{z=(Math.imul(z,1664525)+1013904223)>>>0;return z/4294967296;};}
 function edges(a,b){
@@ -110,6 +110,7 @@ function sceneText(stage,arena,sides,plays,lead,previousLead){
 }
 
 function match(a,b,arena){
+ const tactics=['Balanced','Press the advantage','Guard & conserve','Coordinate & counter'];
  const sides=[a,b],allEdges=[edges(a,b),edges(b,a)],used=[new Set(),new Set()],fatigue=[0,0],details=[],totals=[0,0];
  for(let j=0;j<phases.length;j++){
   const phase=phases[j],power=[],breakdown=[];
@@ -120,20 +121,24 @@ function match(a,b,arena){
    const counter=e.find(z=>z.a===main.name)||e[0],synergy=t.combos.find(z=>z.powers.includes(main.name))||null;
    const base=t.base,role=avg(t.kit.map(x=>phase.w[x.role]))*5,coverage=t.balance*.025,terrain=avg(t.kit.map(x=>arena.edges[x.element]||0))*.9,
     advantage=(counter?.value||0)*.7,cooperation=(synergy?.value||0)*.55,drain=fatigue[side];
-   const value=base+role+coverage+terrain+advantage+cooperation-drain;
-   power.push({main,assist,counter,synergy,value});breakdown.push({base,role:round(role),coverage:round(coverage),terrain:round(terrain),counter:round(advantage),synergy:round(cooperation),fatigue:round(drain),total:round(value)});
+   // Tactical approaches reward complementary kit choices, never a random modifier.
+   const suitable=t.kit.filter(x=>(t.tactic===1?['offense','mobility']:t.tactic===2?['defense','utility']:t.tactic===3?['control','utility']:[]).includes(x.role)).length/t.kit.length;
+   const timing=t.tactic===1?[1,.85,.35][j]:t.tactic===2?[.35,.85,1][j]:t.tactic===3?[.55,1,.75][j]:0;
+   const tactical=t.tactic?timing*(suitable*2-.45)+(t.tactic===3&&synergy?.value ? .35 : 0):0;
+   const value=base+role+coverage+terrain+advantage+cooperation-drain+tactical;
+   power.push({main,assist,counter,synergy,value});breakdown.push({base,role:round(role),coverage:round(coverage),terrain:round(terrain),counter:round(advantage),synergy:round(cooperation),fatigue:round(drain),tactic:round(tactical),total:round(value)});
    used[side].add(main.name);totals[side]+=value*(j===2?1.25:1);
   }
   const lead=power[0].value===power[1].value?-1:power[0].value>power[1].value?0:1,other=1-lead;
   const previous=details.length?sides.findIndex(t=>t.i===details.at(-1).lead):-1;
-  details.push({title:phase.name,goal:phase.goal,text:sceneText(j,arena,sides,power,lead,previous),powers:power.flatMap(p=>[p.main.name,...(p.assist?[p.assist.name]:[])]),breakdown,lead:lead<0?null:sides[lead].i});
+  details.push({title:phase.name,goal:phase.goal,text:[...sceneText(j,arena,sides,power,lead,previous),...(sides.some(t=>t.tactic)?sides.map((t,k)=>t.name+' uses '+tactics[t.tactic||0]+': '+(breakdown[k].tactic>=0?'+':'')+breakdown[k].tactic+' phase points from kit suitability.'):[])],powers:power.flatMap(p=>[p.main.name,...(p.assist?[p.assist.name]:[])]),breakdown,lead:lead<0?null:sides[lead].i});
   for(let k=0;k<2;k++){const recover=sides[k].kit.some(x=>x.name==='Regeneration'||x.name==='Healing'||x.name==='Energy absorption');fatigue[k]+=Math.max(.3,(lead===k?.8:1.35)-(recover?.55:0));}
  }
  // No random winner: decisive objective is weighted, followed by unrounded score and raw balanced rating.
  const winner=totals[0]===totals[1]?(a.base===b.base?(a.kit.map(x=>x.name).sort().join('|').localeCompare(b.kit.map(x=>x.name).sort().join('|'))<=0?a.i:b.i):a.base>b.base?a.i:b.i):totals[0]>totals[1]?a.i:b.i;
  const wi=winner===a.i?0:1,li=1-wi,w=sides[wi],lose=sides[li],delta=Math.abs(totals[0]-totals[1])/3.25;
- const axes=['base','role','coverage','terrain','counter','synergy','fatigue'],labels={base:'individual power quality',role:'phase suitability',coverage:'role diversity',terrain:'arena fit',counter:'direct ability counters',synergy:'power combinations',fatigue:'remaining endurance'};
- const why=axes.map(k=>({k,d:sum(details.map((d,j)=>(d.breakdown[wi][k]-d.breakdown[li][k])*(k==='fatigue'?-1:1)*(j===2?1.25:1)))/3.25})).sort((x,y)=>y.d-x.d).filter(x=>x.d>0);
+ const axes=['base','role','coverage','terrain','counter','synergy','fatigue','tactic'],labels={base:'individual power quality',role:'phase suitability',coverage:'role diversity',terrain:'arena fit',counter:'direct ability counters',synergy:'power combinations',fatigue:'remaining endurance',tactic:'chosen tactical approach'};
+ const why=axes.map(k=>({k,d:sum(details.map((d,j)=>((d.breakdown[wi][k]||0)-(d.breakdown[li][k]||0))*(k==='fatigue'?-1:1)*(j===2?1.25:1)))/3.25})).sort((x,y)=>y.d-x.d).filter(x=>x.d>0);
  const key=why.slice(0,3).map(x=>labels[x.k]+' (+'+round(x.d)+')').join(', ');
  const conclusion=w.name+' holds the beacon and advances. '+(totals[0]===totals[1]?'The builds finished on equal points. The published tie-break uses base quality, then the sorted power names.':'The margin is '+round(delta)+' modeled points. '+(key?'The biggest advantages were '+key+'.':''))+' '+(allEdges[wi][0]?allEdges[wi][0].a+' was especially useful against '+allEdges[wi][0].b+'. ':'')+(w.combos[0]?w.combos[0].text:'')+(lose.combos[0]?' '+lose.name+' remained dangerous through '+lose.combos[0].powers.join(' + ')+', but the combined matchup did not overcome the winner’s advantages.':'');
  return {a:a.i,b:b.i,arena,winner,scenes:details,score:totals.map(x=>round(x/3.25)),conclusion};

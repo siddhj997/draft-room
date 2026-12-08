@@ -107,7 +107,8 @@ function run(r){
   const line=[teams[a],teams[b]].map(t=>t.fighters.map(f=>({...f,fatigue:0}))),events=[],indices=[0,0],points=[0,0];
   while(indices[0]<line[0].length&&indices[1]<line[1].length){
    const f=line[0][indices[0]],g=line[1][indices[1]],m=matchup(id,f,g),win=m.winner,loss=1-win,w=win?g:f,l=win?f:g;
-   const text=m.why+(w.fatigue?' '+w.name+' carried '+round(w.fatigue)+' fatigue into this encounter.':'');
+   const opening=id==='pokemon'?f.name+' and '+g.name+' circle the arena, testing their native type coverage.':f.name+' opens with '+f.kit+'. '+g.name+' answers with '+g.kit+'.';
+   const text=opening+' '+m.why+(w.fatigue?' '+w.name+' carried '+round(w.fatigue)+' fatigue into this encounter.':'');
    events.push({winner:w.name,loser:l.name,side:win===0?a:b,score:m.scores,details:m.details,text,matchup:[f.name,g.name]});
    impact.set(w.name,(impact.get(w.name)||0)+1+l.base/100);
    // Tier mismatches should not wear a cosmic fighter down as much as a close contest.

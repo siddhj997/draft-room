@@ -117,7 +117,7 @@ function attachHost(ctx){
      if(i<=0){await ctx.ref.child('requests/'+key).remove();return;}
      if(ctx.lastRequests.get(key)===req.id){await ctx.ref.child('requests/'+key).remove();return;}
      const next=copyRoom(ctx.room);let message='';
-     try{if(req.id.slice(0,8)!==next.commitment.slice(0,8))throw error('This request belongs to an earlier draft.',400);if(next.phase==='trade')receiveTradeBid(ctx,next,i,req);else E.action(next,i,{action:req.action,round:req.round,amount:req.amount});}catch(e){message=e.message;}
+     try{if(req.id.slice(0,8)!==next.commitment.slice(0,8))throw error('This request belongs to an earlier draft.',400);if(req.id.slice(8,16)==='facade01'&&req.action==='bid')E.action(next,i,{action:'tactic',round:req.round,amount:req.amount-1});else if(req.id.slice(8,16)==='facade02'&&req.action==='bid')E.action(next,i,{action:'ratingFlag',round:req.round,amount:req.amount});else if(next.phase==='trade')receiveTradeBid(ctx,next,i,req);else E.action(next,i,{action:req.action,round:req.round,amount:req.amount});}catch(e){message=e.message;}
      await publish(ctx,message?ctx.room:next,{['requests/'+key]:null,['replies/'+key]:{id:req.id,error:message.slice(0,500)}});
      ctx.lastRequests.set(key,req.id);
    }).catch(()=>{});
@@ -197,7 +197,10 @@ async function api(endpoint,b){
      if(b.token!==uid)throw error('Invalid session.',403);
      if(endpoint==='state')return ctx.state;
      if(endpoint==='action'){
-       if(ctx.state.phase==='trade'){
+       if(b.action==='tactic'||b.action==='ratingFlag'){
+        const id=ctx.state.commitment.slice(0,8)+(b.action==='tactic'?'facade01':'facade02')+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('');
+        await submitGuest(ctx,{action:'bid',round:b.round,amount:b.action==='tactic'?b.amount+1:b.amount},id);
+       }else if(ctx.state.phase==='trade'){
         const requests=guestTradeBids(ctx.state,b),nonce=Array.from(crypto.getRandomValues(new Uint8Array(7)),v=>v.toString(16).padStart(2,'0')).join('');
         const prefix=ctx.state.commitment.slice(0,8)+ctx.state.version.toString(16).padStart(8,'0')+nonce;
         for(let n=0;n<requests.length;n++)await submitGuest(ctx,requests[n],prefix+n.toString(16).padStart(2,'0'));
