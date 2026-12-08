@@ -67,3 +67,15 @@
 .battle-dialogue{margin:10px 0;padding:8px 12px;border-left:3px solid currentColor;background:rgba(128,128,128,.08)}
 .battle-dialogue p{margin:4px 0;font-style:italic}
 .battle-reason{padding-top:8px;border-top:1px solid currentColor}
+
+/* Change Beta / Delta: a single replay action and a distinct feedback invitation. */
+.play-again-wrap{padding:14px 0 4px}
+.play-again-wrap button{width:100%;background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.12rem;min-height:48px}
+.rating-feedback-callout{background:#e8eee3;border:1px solid #8a9c80;border-left:5px solid #56734d;padding:16px 18px;display:grid;gap:8px}
+.rating-feedback-callout>h3,.rating-feedback-callout>p{margin:0}
+.rating-feedback-callout .result-section{background:#fffdf7;border-color:#8a9c80;margin-top:4px}
+.rating-feedback-callout .result-section>summary b{color:#355c32}
+.pre-reveal-awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pre-reveal-awards .award{min-width:0;display:grid;gap:10px}
+.pre-reveal-awards .pick-with-image{overflow-wrap:anywhere}
+@media(max-width:420px){.pre-reveal-awards .award{padding:9px}.pre-reveal-awards .pick-with-image{flex-direction:column;align-items:flex-start}}

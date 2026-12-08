@@ -36,7 +36,7 @@ function advance(r){
   else assert.equal(bs.length,0);
   lotCount+=r.history.length;bundleCount+=bs.length;mysteryCount+=r.history.filter(x=>x.mystery).length;
   let v=E.view(r,0);while(v.reveal){const html=render('revealShow',v);assert(html.includes('reveal-next'));assert.equal((html.match(/<details\b/g)||[]).length,(html.match(/<\/details>/g)||[]).length);E.action(r,0,{action:'reveal'});v=E.view(r,0);}
-  const html=render('final',v);assert(html.includes('Final standings')&&html.includes('Play again')&&html.includes('Deck verification'));assert.equal((html.match(/<details\b/g)||[]).length,(html.match(/<\/details>/g)||[]).length);
+  const html=render('final',v);assert(html.includes('Final standings')&&html.includes('Give rating feedback')&&!html.includes('Deck verification')&&!html.includes('id="settings"'));assert.equal((html.match(/<details\b/g)||[]).length,(html.match(/<\/details>/g)||[]).length);
   assert.equal((html.match(/class="team-result final-team/g)||[]).length,n);
   E.rooms.delete(r.code);tested++;
  }

@@ -89,6 +89,7 @@ async function create(b,used={}){
   const secret=JSON.stringify({...(cfg.alpha&&b.category!=='custom'?{ratingModel:'alpha-v1'}:{}),salt:randomHex(24),category:pool.label,criteria:pool.criteria,items:deckItems,...(cfg.bundles?{bundles}:{}),...(mixed?{sources:deckSources}:{})});
   const commitment=await hash(secret), deck=JSON.parse(secret).items;
   const r={code:code(),players:[player(name,cfg.credits)],settings:cfg,used:JSON.parse(JSON.stringify(used)),recycled,category:pool.label,categoryId:b.category,poolKey:id,criteria:pool.criteria,secret,commitment,deck,deckSources,bundles,quota,recycledRoles,lotSize:1,mysteryLot:false,tradeLog:[],tradeOffer:null,round:0,phase:'lobby',leader:null,bid:0,passed:[false],history:[],last:Date.now(),version:0,series:[0],ties:0,game:1,tournamentLog:[],ratingFeedback:[],tactics:null};
+  if(b.category==='custom')r.customPool={label:pool.label,criteria:pool.criteria,items:all};
   fillCPU(r,cfg.cpuCount);rooms.set(r.code,r);return r;
 }
 const personalities=[
@@ -239,7 +240,7 @@ function revealPlan(r){
  if(r.finale?.kind==='tournament')return {kind:'tournament',total:r.finale.matches.length+1};
  if(r.finale?.kind==='power')return {kind:'power',total:r.finale.matches.length+2};
  if(r.finale?.kind==='duel')return {kind:'duel',total:r.finale.matches.length+1};
- if(r.finale?.kind==='collection'&&r.finale.version===2)return {kind:'collection',total:3};
+ if(r.finale?.kind==='collection'&&r.finale.version===2){const compact=r.categoryId==='movies'||r.categoryId.startsWith('music');return {kind:'collection',total:compact?2:3,compact};}
  if(r.finale?.kind==='race')return {kind:'race',total:3};
  return null;
 }
@@ -273,6 +274,14 @@ function revealView(r){
  }
  if(kind==='collection'){
   const f=r.finale,count=step===0?0:step===1?2:5;
+  if(plan.compact){
+   // Choose up to four criterion awards with different winners where possible.
+   // Existing criterion ties are resolved by weighted individual total, then name.
+   const awards=[],seen=new Set(),indices=f.awards.map((_,i)=>i).sort((a,b)=>f.weights[b]-f.weights[a]||a-b);
+   for(const i of indices){const pick=f.awards[i][0];if(!pick||seen.has(pick.name))continue;awards.push({label:f.labels[i],name:pick.name});seen.add(pick.name);if(awards.length===4)break;}
+   // Avoid revealing numeric scores, notes, owners, or cumulative team results.
+   return {...base,heading:step===0?'The judging begins':'Individual honors',labels:f.labels,weights:f.weights,model:f.model,compact:true,awards:step===0?[]:awards};
+  }
   return {...base,heading:step===0?'The judging begins':step===1?'The first awards':'The remaining awards',labels:f.labels,weights:f.weights,model:f.model,awards:f.awards.slice(0,count)};
  }
  const f=r.finale,limit=step===1?Math.floor(f.entries[0].parts.length/2):step===2?f.entries[0].parts.length-1:0;
@@ -327,7 +336,7 @@ function action(r,i,b){
   else if(b.action==='ratingFlag')flagRating(r,i,b);
   else if(['tradeOffer','tradeAccept','tradeDecline','tradeCancel','tradeFinish'].includes(b.action))trade(r,i,b);
   else if(b.action==='reveal'){const plan=revealPlan(r);if(i!==0||r.phase!=='finished'||!plan||r.revealStep===undefined||r.revealStep>=plan.total)fail('Only the host can advance an active finale.');r.revealStep++;}
-  else if(b.action==='start'){if(i!==0||r.phase!=='lobby'||r.players.length!==r.settings.playerCount)fail('All configured players must join; only the host can start.');reveal(r);}
+  else if(b.action==='start'){if(i!==0||r.phase!=='lobby'||r.players.length!==r.settings.playerCount)fail('All configured players must join; only the host can start.');if(r.settings.tournament&&(r.tournamentLog||[]).length>=r.settings.tournament)fail('Start a new tournament in room settings first.');reveal(r);}
   else if(b.action==='next'){if(r.phase!=='result'||b.round!==r.round+1)fail('This round has already advanced.');if(r.round+(r.lotSize||1)===r.deck.length){if(r.settings.trading&&r.players.length>1)r.phase='trade';else{endDraft(r);}}else{r.round+=r.lotSize||1;reveal(r);}}
   else if(b.action==='bid'||b.action==='pass'){
     if(!r.players[i]||!lotEligible(r).includes(i)||r.phase!=='auction'||b.round!==r.round+1)fail('This auction has ended.');if(r.passed[i])fail('You already passed.');if(r.leader===i)fail('You are already the highest bidder.');
@@ -350,8 +359,10 @@ function finish(r){
 }
 async function rematch(r,b){
  if(r.phase!=='finished'&&r.phase!=='lobby')fail('Finish the current draft before changing category.');if(revealView(r))fail('Reveal the finale before starting another draft.');
- const cfg=settings({...r.settings,...b});const reset=b.newTournament===true||b.newTournament==='on',priorGames=r.tournamentLog||[];if(priorGames.length&&!reset)cfg.tournament=r.settings.tournament||0;if(r.phase==='finished'&&cfg.tournament&&priorGames.length>=cfg.tournament&&!reset)fail('Tournament complete. Start a new tournament in the room settings.');const humans=r.players.filter(p=>!p.cpu).length;if(cfg.playerCount-cfg.cpuCount<humans)fail('Reserve enough human seats for the players already in the room.');
- const next=await create({...b,...cfg,finale:b.finale??r.settings.finale,name:r.players[0].name},r.used);
+ const cfg=settings({...r.settings,...b});const reset=b.newTournament===true||b.newTournament==='on',priorGames=r.tournamentLog||[];if(priorGames.length&&!reset)cfg.tournament=r.settings.tournament||0;if(r.phase==='finished'&&cfg.tournament&&priorGames.length>=cfg.tournament&&!reset&&!b.replay)fail('Tournament complete. Start a new tournament in the room settings.');const humans=r.players.filter(p=>!p.cpu).length;if(cfg.playerCount-cfg.cpuCount<humans)fail('Reserve enough human seats for the players already in the room.');
+ const category=b.category??r.categoryId;
+ const custom=category==='custom'&&!Array.isArray(b.items)?(r.categoryId==='custom'?(r.customPool||{label:r.category,criteria:r.criteria,items:r.deck}):{}):{};
+ const next=await create({...custom,...b,...cfg,category,finale:b.finale??r.settings.finale,name:r.players[0].name},r.used);
  rooms.delete(next.code);
  next.code=r.code;
  const keep=[],wins=[];let bots=0;

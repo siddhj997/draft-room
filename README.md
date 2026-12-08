@@ -58,3 +58,12 @@ The design replaces the neutral gradient/card layout with a paper catalogue visu
 - Direct item-specific image references across travel, music, sports, entertainment and other built-in pools; exact Pokémon artwork IDs. The image loader caches successful sources, tries alternatives and lookup fallbacks, and identifies an unavailable external source rather than substituting an unrelated image. External hosts can change or deny image access; no paid image service is required.
 - CPU players now vary opening bids, sometimes pass and occasionally raise by more than one credit. Their responses are paced by randomized thinking delays.
 - The private HTML catalog is distributed separately from the public site, with image previews and source links; it does not connect to the game database.
+
+
+## Version 31 — ending screen cleanup
+
+- **Change Beta — Replay:** a single bottom-of-results Play again button returns all players to the same lobby, preserving seats, settings, series, and unused-item history. A completed tournament can return to the lobby, but a new tournament must be initiated before starting again.
+- **Change Charlie — Awards reveal:** movies and all music categories with specialized finales retain the criteria introduction, then show one curated screen with up to four criterion awards. Each has one genuine winner, distinct picks where possible, and no numeric ratings or owners; team scores remain concealed until the champion reveal. Other specialized finales and final scoring are unchanged.
+- **Change Delta — Feedback invitation:** prominently styled callout following the unchanged final standings, with the existing rating feedback flow inside.
+- **Change Echo — Verification cleanup:** removed the deck-verification section from the results UI, retaining internal deck commitment and recovery mechanics.
+- **Change Foxtrot — Live lobby settings:** valid changes automatically save and synchronize on selection or field commit (typing finishes on blur/Enter). Invalid edits remain in the form with an explanation; the start button is disabled until the configuration is valid. No Save settings button. Existing custom categories can be replayed without re-entering the catalog.

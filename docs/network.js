@@ -192,7 +192,7 @@ async function api(endpoint,b){
    if(ctx.role==='host'){
      if(b.token!==ctx.room.players[0].token)throw error('Invalid session.',403);
      if(endpoint==='state'){window.DraftFeedback?.flush();return E.view(ctx.room,0);}
-     if(endpoint==='action')return enqueue(ctx,async()=>{let next=copyRoom(ctx.room);if(b.action==='rematch'){next=await E.rematch(next,b);await publish(ctx,next,{expires:Date.now()+21600000});}else if(b.action==='remove'){await removeMember(ctx,b.seat);next=ctx.room;}else{E.action(next,0,b);await publish(ctx,next);}return E.view(next,0);});
+     if(endpoint==='action')return enqueue(ctx,async()=>{let next=copyRoom(ctx.room);if(b.action==='rematch'||b.action==='playAgain'){if(b.action==='playAgain'&&next.phase!=='finished')throw error('Finish the current draft first.',400);next=await E.rematch(next,b.action==='playAgain'?{replay:true}:b);await publish(ctx,next,{expires:Date.now()+21600000});}else if(b.action==='remove'){await removeMember(ctx,b.seat);next=ctx.room;}else{E.action(next,0,b);await publish(ctx,next);}return E.view(next,0);});
    }else{
      if(b.token!==uid)throw error('Invalid session.',403);
      if(endpoint==='state')return ctx.state;
