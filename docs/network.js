@@ -163,7 +163,7 @@ async function api(endpoint,b){
    if(endpoint==='create'||endpoint==='join'){
      close();await init();
      if(endpoint==='create'){
-       const room=await E.create(b),ctx=context('host',room.code);ctx.room=room;
+       const room=await E.create(E.liveSettings(b)),ctx=context('host',room.code);ctx.room=room;
        try{
          store({role:'host',code:ctx.code,uid,room});
          await deadline(ctx.ref.set({hostUid:uid,expires:Date.now()+21600000,accepting:room.players.length<room.settings.playerCount,state:JSON.stringify(E.view(room,0))}));
@@ -192,7 +192,7 @@ async function api(endpoint,b){
    if(ctx.role==='host'){
      if(b.token!==ctx.room.players[0].token)throw error('Invalid session.',403);
      if(endpoint==='state'){window.DraftFeedback?.flush();return E.view(ctx.room,0);}
-     if(endpoint==='action')return enqueue(ctx,async()=>{let next=copyRoom(ctx.room);if(b.action==='rematch'||b.action==='playAgain'){if(b.action==='playAgain'&&next.phase!=='finished')throw error('Finish the current draft first.',400);next=await E.rematch(next,b.action==='playAgain'?{replay:true}:b);await publish(ctx,next,{expires:Date.now()+21600000});}else if(b.action==='remove'){await removeMember(ctx,b.seat);next=ctx.room;}else{E.action(next,0,b);await publish(ctx,next);}return E.view(next,0);});
+     if(endpoint==='action')return enqueue(ctx,async()=>{let next=copyRoom(ctx.room);if(b.action==='rematch'||b.action==='playAgain'){if(b.action==='playAgain'&&next.phase!=='finished')throw error('Finish the current draft first.',400);next=await E.rematch(next,E.liveSettings(b.action==='playAgain'?{replay:true}:b,next.categoryId));await publish(ctx,next,{expires:Date.now()+21600000});}else if(b.action==='remove'){await removeMember(ctx,b.seat);next=ctx.room;}else{if(b.action==='start'&&next.phase==='lobby'&&next.categoryId!=='custom'&&!next.settings.alpha)next=await E.rematch(next,E.liveSettings({},next.categoryId));E.action(next,0,b);await publish(ctx,next);}return E.view(next,0);});
    }else{
      if(b.token!==uid)throw error('Invalid session.',403);
      if(endpoint==='state')return ctx.state;

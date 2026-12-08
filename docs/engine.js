@@ -10,6 +10,8 @@ const fail=(msg,status=400)=>{const e=new Error(msg);e.status=status;throw e};
 const clean=(s,n=24)=>String(s??'').trim().slice(0,n);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 function player(name,credits=20,seat=randomHex(8)){return {name,seat,token:randomHex(24),budget:credits,roster:[]};}
+// Live rooms always use Alpha; explicit historical engine fixtures remain replayable.
+function liveSettings(b,category=b.category){return {...b,alpha:(b.category??category)!=='custom'};}
 function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(b.picks??5),credits:Number(b.credits??20),cpuCount:Number(b.cpuCount??0),cpuDifficulty:['easy','medium','hard'].includes(b.cpuDifficulty)?b.cpuDifficulty:'medium',mystery:b.mystery===true||b.mystery==='on',bundles:b.bundles===true||b.bundles==='on',trading:b.trading===true||b.trading==='on',alpha:b.alpha===true||b.alpha==='on',interactive:b.interactive===true||b.interactive==='on',tournament:[0,3,5,7,10].includes(Number(b.tournament))?Number(b.tournament):0,mixCategories:Array.isArray(b.mixCategories)?[...new Set(b.mixCategories)].filter(id=>typeof id==='string'&&Object.hasOwn(pools,id)):[]};for(const [k,min,max] of [['playerCount',2,12],['picks',1,10],['credits',1,1000]])if(!Number.isInteger(s[k])||s[k]<min||s[k]>max)fail(k+' must be a whole number from '+min+' to '+max+'.');if(!Number.isInteger(s.cpuCount)||s.cpuCount<0||s.cpuCount>=s.playerCount)fail('CPU players must be between zero and one less than total players.');return s;}
 function code(){let c;do{c=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(rooms.has(c));return c;}
 const itemKey=n=>n.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
@@ -375,6 +377,6 @@ async function rematch(r,b){
 
 function join(r,name,seat){if(r.phase!=='lobby'||r.players.length>=r.settings.playerCount)fail('Room is full or the game has started.');const n=clean(name);if(!n)fail('Enter a display name.');r.players.push(player(n,r.settings.credits,seat));r.series.push(0);r.passed.push(false);r.version++;}
 function remove(r,i){if(i<=0||i>=r.players.length||!['lobby','finished'].includes(r.phase))fail('Players can only be removed between games.');if(r.players[i].cpu)r.settings.cpuCount=Math.max(0,(r.settings.cpuCount||0)-1);r.players.splice(i,1);r.series.splice(i,1);r.passed.splice(i,1);r.version++;}
-return {create,rematch,join,remove,player,view,action,cpuMove,hash,fail,clean,rooms,categories:()=>Object.entries(pools).map(([id,p])=>({id,label:p.label,icon:p.icon,criteria:p.criteria,count:p.items.length})).concat(window.DraftMixedSources?[{id:'mixed',label:'Anything goes · category roulette',icon:'🎲',criteria:[],count:new Set(window.DraftMixedSources().flatMap(id=>pools[id].items.map(x=>itemKey(x[0])))).size}]:[])};
+return {create,rematch,liveSettings,join,remove,player,view,action,cpuMove,hash,fail,clean,rooms,categories:()=>Object.entries(pools).map(([id,p])=>({id,label:p.label,icon:p.icon,criteria:p.criteria,count:p.items.length})).concat(window.DraftMixedSources?[{id:'mixed',label:'Anything goes · category roulette',icon:'🎲',criteria:[],count:new Set(window.DraftMixedSources().flatMap(id=>pools[id].items.map(x=>itemKey(x[0])))).size}]:[])};
 })();
 

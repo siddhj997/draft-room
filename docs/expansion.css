@@ -69,8 +69,8 @@
 .battle-reason{padding-top:8px;border-top:1px solid currentColor}
 
 /* Change Beta / Delta: a single replay action and a distinct feedback invitation. */
-.play-again-wrap{padding:14px 0 4px}
-.play-again-wrap button{width:100%;background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.12rem;min-height:48px}
+.play-again-wrap{padding:20px 0 8px}
+.play-again-wrap button{width:100%;background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.2rem;min-height:56px}
 .rating-feedback-callout{background:#e8eee3;border:1px solid #8a9c80;border-left:5px solid #56734d;padding:16px 18px;display:grid;gap:8px}
 .rating-feedback-callout>h3,.rating-feedback-callout>p{margin:0}
 .rating-feedback-callout .result-section{background:#fffdf7;border-color:#8a9c80;margin-top:4px}
