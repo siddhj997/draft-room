@@ -1,1 +1,262 @@
-[]
+[
+  {
+    "category": "movies",
+    "name": "Inside Out 2",
+    "model": "original",
+    "scores": [
+      95,
+      95,
+      96,
+      95,
+      95
+    ],
+    "reason": "Rating too high",
+    "count": 2,
+    "reviewedAt": "2026-12-09T02:15:17.869Z",
+    "reviewedMain": "4f107a159d1130c0d813bce5f1e383e3608cdf95",
+    "decision": "no-rating-change",
+    "source": "imported",
+    "currentOriginal": [
+      95,
+      95,
+      96,
+      95,
+      95
+    ],
+    "currentAlpha": [
+      96,
+      97,
+      97,
+      96,
+      97
+    ],
+    "alphaWeighted": 96.4,
+    "sources": [
+      "https://www.rottentomatoes.com/m/inside_out_2",
+      "https://www.metacritic.com/movie/inside-out-2/"
+    ],
+    "notes": "Historical original snapshot matches the legacy row, not the now-permanent Alpha model. Favorable reviews (91% critic approval and 94% verified audience approval on RT; 73 Metascore) and the adolescent storyline support a strong but not elite draft score. Alpha 96.40 is below Inside Out (97.60), Hidden Figures (97.25), and The Godfather (98.70), and equals The Lego Movie (96.40). No age-specific representative ratings were established; general audience numbers are not a high-school poll. No adjustment.",
+    "oldValues": [
+      96,
+      97,
+      97,
+      96,
+      97
+    ],
+    "newValues": [
+      96,
+      97,
+      97,
+      96,
+      97
+    ]
+  },
+  {
+    "category": "vacation_all",
+    "name": "Iguazú Falls",
+    "model": "original",
+    "scores": [
+      94,
+      93,
+      89,
+      90,
+      89
+    ],
+    "reason": "Rating too low",
+    "count": 1,
+    "reviewedAt": "2026-12-09T02:15:17.869Z",
+    "reviewedMain": "4f107a159d1130c0d813bce5f1e383e3608cdf95",
+    "decision": "no-rating-change",
+    "source": "imported",
+    "currentOriginal": [
+      94,
+      93,
+      89,
+      90,
+      89
+    ],
+    "currentAlpha": [
+      99,
+      95,
+      99,
+      99,
+      95
+    ],
+    "alphaWeighted": 97.6,
+    "sources": [
+      "https://whc.unesco.org/en/list/303",
+      "https://whc.unesco.org/en/list/355"
+    ],
+    "notes": "Historical original snapshot matches legacy only. UNESCO confirms the falls’ exceptional scale and rainforest setting; current Alpha already gives maximum scenery, distinctiveness and atmosphere. Its 97.60 ties Niagara Falls, Yellowstone and other destination contenders. The source does not establish greater breadth of experiences or teen preference relative to those other places. No adjustment.",
+    "oldValues": [
+      99,
+      95,
+      99,
+      99,
+      95
+    ],
+    "newValues": [
+      99,
+      95,
+      99,
+      99,
+      95
+    ]
+  },
+  {
+    "category": "vacation_all",
+    "name": "Tokyo, Japan",
+    "model": "original",
+    "scores": [
+      93,
+      90,
+      89,
+      92,
+      92
+    ],
+    "reason": "Rating too low",
+    "count": 1,
+    "reviewedAt": "2026-12-09T02:15:17.869Z",
+    "reviewedMain": "4f107a159d1130c0d813bce5f1e383e3608cdf95",
+    "decision": "no-rating-change",
+    "source": "imported",
+    "currentOriginal": [
+      93,
+      90,
+      89,
+      92,
+      92
+    ],
+    "currentAlpha": [
+      95,
+      99,
+      99,
+      99,
+      99
+    ],
+    "alphaWeighted": 98,
+    "sources": [
+      "https://www.gotokyo.org/en/see-and-do/attractions/",
+      "https://www.gotokyo.org/en/story/walks-and-tours/best-of-tokyo/index.html"
+    ],
+    "notes": "Historical original snapshot matches legacy only. The official tourism guide identifies varied attractions (including youth fashion, museums, temples and theme parks), consistent with maximum experiences, distinctiveness, atmosphere and overall appeal in Alpha. The weighted 98.00 ties Osaka and is one point below Maldives; no comparative youth travel data establishing a scenery increase was found. No adjustment.",
+    "oldValues": [
+      95,
+      99,
+      99,
+      99,
+      99
+    ],
+    "newValues": [
+      95,
+      99,
+      99,
+      99,
+      99
+    ]
+  },
+  {
+    "category": "vacation_all",
+    "name": "Rio de Janeiro, Brazil",
+    "model": "original",
+    "scores": [
+      88,
+      89,
+      92,
+      92,
+      92
+    ],
+    "reason": "Rating too low",
+    "count": 1,
+    "reviewedAt": "2026-12-09T02:15:17.869Z",
+    "reviewedMain": "4f107a159d1130c0d813bce5f1e383e3608cdf95",
+    "decision": "no-rating-change",
+    "source": "imported",
+    "currentOriginal": [
+      88,
+      89,
+      92,
+      92,
+      92
+    ],
+    "currentAlpha": [
+      99,
+      95,
+      99,
+      99,
+      99
+    ],
+    "alphaWeighted": 98,
+    "sources": [
+      "https://whc.unesco.org/en/list/1100"
+    ],
+    "notes": "Historical original snapshot matches legacy only. UNESCO confirms mountain/coastal landscape, gardens, outdoor culture and music. Alpha already gives four maximum criteria and a weighted 98.00, tied with Tokyo and Miami. No source independently establishes an experience score above the current high level for this audience. No adjustment; if further feedback suggests ties are too coarse, compare destination criteria across the category rather than arbitrarily boosting this item.",
+    "oldValues": [
+      99,
+      95,
+      99,
+      99,
+      99
+    ],
+    "newValues": [
+      99,
+      95,
+      99,
+      99,
+      99
+    ]
+  },
+  {
+    "category": "marvel",
+    "name": "The Watcher",
+    "model": "alpha",
+    "scores": [
+      97,
+      98,
+      98,
+      99,
+      97
+    ],
+    "reason": "Rating too low",
+    "count": 1,
+    "reviewedAt": "2026-12-09T02:15:17.869Z",
+    "reviewedMain": "4f107a159d1130c0d813bce5f1e383e3608cdf95",
+    "decision": "no-rating-change",
+    "source": "imported",
+    "currentOriginal": [
+      99,
+      99,
+      99,
+      99,
+      97
+    ],
+    "currentAlpha": [
+      97,
+      98,
+      98,
+      99,
+      97
+    ],
+    "alphaWeighted": 97.7,
+    "sources": [
+      "https://www.syfy.com/syfy-wire/marvel-what-if-episode-8-ultron-watcher-finale-endgame",
+      "https://comicbook.com/marvel/news/watch-the-watcher-faces-his-crimes-what-if-series-finale-clip-exclusive/",
+      "https://www.comingsoon.net/guides/news/1898691-what-if-season-3-ending-explained-peggy-carter-eminence/xwp_curated_content"
+    ],
+    "notes": "Current Alpha snapshot matches. Criterion scores are already near the ceiling (97.70 weighted). Independent engine audit: MarvelProfiles assigns tier 5 with factor 1.04, yielding base 42.8077 (8th of 106 screen characters), below Dark Phoenix (42.96495) and above Ego, Odin and Scarlet Witch. Tier-6 Infinity Ultron ranks first at 129.6256. MarvelStory also requires a viable tier/force advantage for solo elimination and supports combined attacks with explicit force threshold; no specific matchup outcome was reported. What If season 1 episode 8 shows Infinity Ultron overpowering Uatu; season 3 episodes 7–8 show Uatu imprisoned by the other Watchers and sharing his powers with allies, supporting cosmic strength but not proof of solitary superiority. No criterion changes. Recommendation: separately test tier-5/6 calibration for Uatu versus Dark Phoenix, Galactus and other multiversal screen incarnations; a tier promotion would more than double base and change every matchup and is not justified by this generic report alone.",
+    "oldValues": [
+      97,
+      98,
+      98,
+      99,
+      97
+    ],
+    "newValues": [
+      97,
+      98,
+      98,
+      99,
+      97
+    ]
+  }
+]
