@@ -6,6 +6,33 @@ const E=DraftEngine;
 function play(r){E.action(r,0,{action:'start'});for(let i=0;['auction','result'].includes(r.phase)&&i<2000;i++){if(r.phase==='result')E.action(r,0,{action:'next',round:r.round+1});else{const j=r.players.findIndex((_,j)=>!r.passed[j]&&r.leader!==j);E.action(r,j,{round:r.round+1,action:r.bid===0&&r.players[j].budget?'bid':'pass',amount:1});}}assert(!['auction','result'].includes(r.phase));}
 (async()=>{
  for(const [id,p] of Object.entries(DraftPools))for(const x of p.items)assert(DraftRatingNotes(id,x[0]),id+' '+x[0]);
+ // Release 36: visible formation, legacy-room migration, and map only from revealed events.
+ const app=fs.readFileSync(require.resolve('../docs/app.js'),'utf8');
+ const ctx=vm.createContext({window:global,DraftPools,DraftFinales,document:{getElementById:()=>null},console});
+ vm.runInContext(app.slice(0,app.indexOf('(async()=>{try{cats=')),ctx);
+ const markup=(fn,s)=>{ctx.s=s;return vm.runInContext(fn+'(s)',ctx);};
+ for(const category of ['marvel','superpowers']){
+  const r=await E.create(E.liveSettings({category,name:'Host',playerCount:2,cpuCount:0,picks:3,enhanced:true}));
+  E.join(r,'Guest');delete r.settings.formationEnabled;play(r);
+  assert(r.formations,'older lobby must get formations');
+  r.formations=null;const commitment=r.commitment;
+  const initial=E.view(r,1),html=markup('tacticsScreen',initial);
+  assert(initial.tactics.formationAvailable);assert.match(html,/<h3>Choose your formation<\/h3>/);
+  assert.equal((html.match(/data-formation=/g)||[]).length,3);
+  assert(!html.includes('<details class="panel formation-settings"'));
+  if(category==='marvel'){assert.match(html,/Battlefield map/);assert.match(html,/6\/6 active/);}
+  E.action(r,0,{action:'tactic',round:r.round+1,stage:0,amount:1,formation:[2,1,0]});
+  assert.equal(E.view(r,1).tactics.formation,undefined,'public snapshot must not carry host selection');
+  E.action(r,1,{action:'tactic',round:r.round+1,stage:0,amount:0,formation:[1,2,0]});
+  assert.deepEqual(r.formations[1],[1,2,0]);assert.equal(r.commitment,commitment);
+  if(category==='marvel'&&r.phase==='tactics'){
+   const checkpoint=E.view(r,0),h=markup('tacticsScreen',checkpoint);
+   assert.match(h,/Battlefield map/);assert(!h.includes('data-formation='));
+   assert.equal((h.match(/class="map-fighter map-out"/g)||[]).length,checkpoint.tactics.preview.events.filter(e=>e.type==='elimination').length);
+  }
+  while(r.phase==='tactics'){const stage=r.tacticStage;for(let i=0;i<2;i++)E.action(r,i,{action:'tactic',round:r.round+1,stage,amount:0});}
+  if(category==='marvel'){const h=markup('revealShow',E.view(r,0));assert.match(h,/Battlefield map/);}
+ }
  const seen=new Set();
  for(let n=0;n<24;n++){
   const category=n%2?'superpowers':'marvel',r=await E.create(E.liveSettings({category,name:'Host',playerCount:2,cpuCount:1,picks:3,enhanced:true,alternateScenarios:true}));
