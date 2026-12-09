@@ -23,9 +23,29 @@ function play(r){E.action(r,0,{action:'start'});for(let i=0;['auction','result']
     else {const m=r.finale.matches[0],x=m.scenes.find(x=>x.title===p.scene.title);assert.deepEqual(p.scene.text,x.text);assert.deepEqual(p.scene.powers,x.powers);}
    }
    assert.equal(r.tacticHistory.length,previews.length+1);
+   const resumed=E.view(r,0).reveal;
+   assert(resumed?.resumed&&resumed.step>0,'Enhanced finale must resume, not restart at the introduction');
+   assert.deepEqual(E.view(JSON.parse(JSON.stringify(r)),2).reveal,resumed,'A reconnect sees the same checkpoint');
+   if(category==='marvel'){
+    const seen=previews[0].events,remaining=r.battle.chapters.flatMap(c=>c.events).slice(seen.length),shown=[];
+    assert.deepEqual(resumed.previous,seen,'Earlier encounters remain in the recap');
+    const eliminated=new Set(seen.filter(e=>e.type==='elimination').map(e=>e.target));
+    for(const t of resumed.teams)assert(t.remaining.every(n=>!eliminated.has(n)),'Eliminated fighters must not return');
+    while(E.view(r,0).reveal){const v=E.view(r,0);assert(!v.results&&!v.battle);shown.push(...v.reveal.events);E.action(r,0,{action:'reveal'});}
+    assert.deepEqual(shown,remaining,'Every unseen encounter is revealed exactly once');
+   }else{
+    assert.equal(resumed.completed.length,1);
+    assert.deepEqual(resumed.completed[0].scenes,r.finale.matches[0].scenes.slice(2),'Do not replay the first two superpower phases');
+    assert.equal(resumed.builds.length,0);
+   }
   }
   const base=await E.create(E.liveSettings({category,name:'Host',playerCount:2,cpuCount:1,picks:2,enhanced:false}));play(base);assert.equal(base.phase,'tactics');E.action(base,0,{action:'tactic',round:base.round+1,amount:1,stage:0});assert.equal(base.phase,'finished');
  }
+ // A two-player enhanced power finale has already revealed both pre-decision scenes.
+ const duel=await E.create(E.liveSettings({category:'superpowers',name:'Host',playerCount:2,cpuCount:1,picks:3,enhanced:true}));
+ play(duel);while(duel.phase==='tactics')E.action(duel,0,{action:'tactic',round:duel.round+1,amount:(duel.tacticStage+1)%4,stage:duel.tacticStage});
+ const dv=E.view(duel,0);assert(dv.reveal.resumed);assert.equal(dv.reveal.step,dv.reveal.total-1);assert.equal(dv.reveal.championship.scenes.length,0);assert(!dv.results&&!dv.finale);
+ E.action(duel,0,{action:'reveal'});assert(E.view(duel,0).results);
  const r=await E.create(E.liveSettings({category:'movies',name:'Host',playerCount:3,cpuCount:1,picks:2,credits:20}));E.join(r,'Guest');
  const cpu=r.players[1],host=r.players[0],v=E.publicValue(r,cpu,'The Godfather','Classic crime drama');assert(v>E.publicValue(r,cpu,'Unknown movie','Drama'));
  const deck=r.deck.map(x=>x.slice());r.deck.forEach(x=>x.fill(0,2));assert.equal(E.publicValue(r,cpu,'The Godfather','Classic crime drama'),v);r.deck=deck;

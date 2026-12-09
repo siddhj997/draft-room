@@ -272,10 +272,15 @@ function revealView(r){
  const step=r.revealStep,{kind,total}=plan;
  const base={kind,step,total,title:kind==='battle'?'Multiverse battle':r.finale.title};
  if(kind==='battle'&&plan.chapters){
-  const current=step?plan.chapters[step-1]:null,previous=plan.chapters.slice(0,Math.max(0,step-1)).flatMap(c=>c.events),events=current?.events||[],revealed=previous.concat(events);
+  const current=step?plan.chapters[step-1]:null;
+  const checkpoint=r.tacticPreview?.kind==='battle'?r.tacticPreview.events.length:0;
+  const earlier=plan.chapters.slice(0,Math.max(0,step-1)).flatMap(c=>c.events);
+  const resumed=checkpoint>0,alreadySeen=Math.max(0,checkpoint-earlier.length);
+  const previous=resumed?r.battle.events.slice(0,Math.max(checkpoint,earlier.length)):earlier;
+  const events=(current?.events||[]).slice(alreadySeen),revealed=previous.concat(events);
   const eliminated=new Set(revealed.filter(e=>e.type==='elimination').map(e=>e.target));
   const teams=r.players.map((p,i)=>({i,name:p.name,remaining:p.roster.map(x=>r.deck[x.index][0]).filter(n=>!eliminated.has(n))}));
-  return {...base,storyVersion:1,act:current?.act||'Prologue',heading:current?.title||'The multiverse assembles',summary:current?.summary||'',events,teams,previous,ledger:revealed.filter(e=>e.type==='elimination').map(e=>({actor:e.actor,target:e.target,assists:e.assists||[]}))};
+  return {...base,storyVersion:1,act:current?.act||'Prologue',heading:resumed&&alreadySeen?'The battle continues':current?.title||'The multiverse assembles',summary:resumed&&alreadySeen?'The teams adapt their tactics. The earlier encounters remain part of the battle.':current?.summary||'',resumed,events,teams,previous,ledger:revealed.filter(e=>e.type==='elimination').map(e=>({actor:e.actor,target:e.target,assists:e.assists||[]}))};
  }
  if(kind==='battle'){
   const events=plan.before.slice(0,step*plan.chunk),recent=events.slice(Math.max(0,(step-1)*plan.chunk)),eliminated=new Set(events.filter(x=>x.type==='elimination').map(x=>x.target));
@@ -288,8 +293,9 @@ function revealView(r){
   return {...base,heading:step===0?'The tournament begins':last?'Championship showdown':'The bracket takes shape',completed,championship:last?{a:last.a,b:last.b,unit:last.unit,periods:last.periods.slice(0,Math.max(0,last.periods.length-1))}:null};
  }
  if(kind==='power'){
-  const f=r.finale,completed=f.matches.slice(0,Math.min(step,f.matches.length-1)),last=step>=f.matches.length?f.matches.at(-1):null;
-  return {...base,heading:step===0?'Build your hero':last?'The final beacon':'The arena opens',model:f.model,builds:step===0?f.builds.map(b=>({i:b.i,name:b.name,kit:b.kit.map(x=>({name:x.name,role:x.role,short:x.short})),roles:b.roles,combos:b.combos.map(c=>({powers:c.powers,text:c.text}))})):[],completed,championship:last?{a:last.a,b:last.b,arena:last.arena,scenes:last.scenes.slice(0,step===f.matches.length?1:2).map(({title,goal,text,powers})=>({title,goal,text,powers}))}:null};
+  const f=r.finale,seen=r.tacticPreview?.kind==='power'?(r.tacticStage||0):0;
+  const completed=f.matches.slice(0,Math.min(step,f.matches.length-1)).map((m,i)=>seen&&i===0?{...m,scenes:m.scenes.slice(seen)}:m),last=step>=f.matches.length?f.matches.at(-1):null;
+  return {...base,resumed:seen>0,heading:step===0?'Build your hero':last?'The final beacon':seen&&step===1?'The contest continues':'The arena opens',model:f.model,builds:step===0?f.builds.map(b=>({i:b.i,name:b.name,kit:b.kit.map(x=>({name:x.name,role:x.role,short:x.short})),roles:b.roles,combos:b.combos.map(c=>({powers:c.powers,text:c.text}))})):[],completed,championship:last?{a:last.a,b:last.b,arena:last.arena,scenes:last.scenes.slice(f.matches.length===1?seen:0,step===f.matches.length?1:2).map(({title,goal,text,powers})=>({title,goal,text,powers}))}:null};
  }
  if(kind==='duel'){
   const f=r.finale,completed=f.matches.slice(0,Math.min(step,f.matches.length-1)),last=step===f.matches.length?f.matches.at(-1):null;
@@ -391,7 +397,18 @@ function finish(r){
  const totals=r.players.map(p=>score(r,p).score);
  const max=Math.max(...totals),top=totals.map((v,i)=>v===max?i:-1).filter(i=>i>=0);
  const winner=r.battle?r.battle.winner:r.finale?r.finale.winner:top.length===1?top[0]:null;
- if(winner===null)r.ties++;else r.series[winner]++;r.tournamentLog||=[];r.tournamentLog.push({commitment:r.commitment,game:r.game,category:r.category,players:r.players.map((p,i)=>({seat:p.seat,name:p.name,won:i===winner,tied:winner===null&&(r.finale?.rows? r.finale.rows.find(x=>x.i===i)?.total===r.finale.rows[0].total:r.finale?.standings?r.finale.standings.find(x=>x.i===i)?.value===r.finale.standings[0].value:top.includes(i))}))});if(revealPlan(r))r.revealStep=0;
+ if(winner===null)r.ties++;else r.series[winner]++;r.tournamentLog||=[];r.tournamentLog.push({commitment:r.commitment,game:r.game,category:r.category,players:r.players.map((p,i)=>({seat:p.seat,name:p.name,won:i===winner,tied:winner===null&&(r.finale?.rows? r.finale.rows.find(x=>x.i===i)?.total===r.finale.rows[0].total:r.finale?.standings?r.finale.standings.find(x=>x.i===i)?.value===r.finale.standings[0].value:top.includes(i))}))});const plan=revealPlan(r);if(plan){
+  r.revealStep=0;
+  // Tactical checkpoints have already been shown. Resume at the first
+  // unseen chapter rather than sending everyone through the prologue again.
+  if(plan.kind==='battle'&&plan.chapters&&r.tacticPreview?.kind==='battle'){
+   const seen=r.tacticPreview.events.length;let count=0;
+   const next=plan.chapters.findIndex(c=>(count+=c.events.length)>seen);
+   r.revealStep=next<0?Math.max(0,plan.chapters.length):next+1;
+  }else if(plan.kind==='power'&&r.tacticPreview?.kind==='power'){
+   r.revealStep=r.finale.matches.length===1?r.finale.matches.length+1:1;
+  }
+ }
 }
 async function rematch(r,b){
  if(r.phase!=='finished'&&r.phase!=='lobby')fail('Finish the current draft before changing category.');if(revealView(r))fail('Reveal the finale before starting another draft.');
