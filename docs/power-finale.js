@@ -57,7 +57,7 @@ function combo(kit){
  return named.sort((a,b)=>b.value-a.value);
 }
 function build(r,p,i){
- const kit=p.roster.map(o=>{const row=r.deck[o.index],profile=P[row[0]];if(!profile)throw Error('Missing power: '+row[0]);return {name:row[0],...profile,rating:avg(row.slice(2,7))};});
+ const kit=p.roster.map((o,slot)=>{const row=r.deck[o.index],profile=P[row[0]];if(!profile)throw Error('Missing power: '+row[0]);return {name:row[0],...profile,formation:r.formations?.[i]?.indexOf(slot)??-1,rating:avg(row.slice(2,7))};});
  const roles=[...new Set(kit.map(x=>x.role))],combos=combo(kit);
  return {i,name:p.name,kit,roles,combos,tactic:r.tactics?.[i]??0,tacticStages:r.settings?.enhanced?r.tacticHistory?.map(x=>x[i]):null,enhanced:!!r.settings?.enhanced,base:round(avg(kit.map(x=>x.rating))),balance:round(roles.length/Math.min(5,kit.length)*100)};
 }
@@ -109,14 +109,19 @@ function sceneText(stage,arena,sides,plays,lead,previousLead){
  return beats;
 }
 
-function match(a,b,arena){
+const scenarios=[
+ {name:'Dimension evacuation',objective:'the evacuation gate',goals:['locate the evacuation route','clear the blocked escape route','stabilize the exit and escape'],weights:[{mobility:1,utility:1,control:.7,offense:.4,defense:.7},{mobility:.8,utility:.85,control:1,offense:.7,defense:.9},{mobility:1,utility:1,control:.85,offense:.5,defense:.85}],incidents:['A dimensional fracture closes the direct route. Both heroes must find a safe passage.','A collapsing barrier splits the route into two unstable corridors.','The escape gate flickers; the last safe window is about to close.']},
+ {name:'City defense',objective:'the protected district',goals:['reach the threatened district','contain the spreading hazard','hold the district through the final surge'],weights:[{mobility:.9,utility:1,control:.8,offense:.5,defense:.8},{mobility:.55,utility:.9,control:1,offense:.75,defense:1},{mobility:.6,utility:1,control:1,offense:.65,defense:1}],incidents:['A simulated hazard spreads across an empty city district. Each hero must reach the control zone.','The hazard divides around two narrow passages; containment and defense matter most.','A final surge tests whether each hero can keep the district protected.']},
+ {name:'Direct duel',objective:'the final position',goals:['establish an advantageous position','counter the rival’s attack','secure the decisive position'],weights:[{mobility:1,utility:.7,control:.8,offense:.8,defense:.7},{mobility:.75,utility:.6,control:.9,offense:1,defense:1},{mobility:.85,utility:.6,control:1,offense:1,defense:1}],incidents:['The two heroes enter a neutral training arena from opposite sides.','The arena contracts, reducing opportunities to evade a direct counter.','The final zone narrows to one position. Both heroes have one last exchange.']}
+];
+function match(a,b,arena,scenario=null){
  const tactics=['Balanced','Press the advantage','Guard & conserve','Coordinate & counter'];
  const sides=[a,b],allEdges=[edges(a,b),edges(b,a)],used=[new Set(),new Set()],fatigue=[0,0],details=[],totals=[0,0];
  for(let j=0;j<phases.length;j++){
-  const phase=phases[j],power=[],breakdown=[];
+  const phase=scenario?{...phases[j],name:['I · Opening objective','II · Turning point','III · Deciding objective'][j],goal:scenario.goals[j],w:scenario.weights[j]}:phases[j],power=[],breakdown=[];
   for(let side=0;side<2;side++){
    const t=sides[side],e=allEdges[side];
-   const rank=t.kit.map(x=>({x,value:phase.w[x.role]*6+(arena.edges[x.element]||0)*.6+(e.find(z=>z.a===x.name)?.value||0)*.65+(x.rating-90)*.15-(used[side].has(x.name)?2.3:0)})).sort((x,y)=>y.value-x.value||x.x.name.localeCompare(y.x.name));
+   const rank=t.kit.map(x=>({x,value:phase.w[x.role]*6+(arena.edges[x.element]||0)*.6+(e.find(z=>z.a===x.name)?.value||0)*.65+(x.rating-90)*.15-(used[side].has(x.name)?2.3:0)+(x.formation===0&&j===0||x.formation===1&&j===1||x.formation===2&&j===2?1.2:0)})).sort((x,y)=>y.value-x.value||x.x.name.localeCompare(y.x.name));
    const main=rank[0].x,assist=rank.find(v=>v.x.name!==main.name)?.x;
    const counter=e.find(z=>z.a===main.name)||e[0],synergy=t.combos.find(z=>z.powers.includes(main.name))||null;
    const tactic=t.tacticStages?.[j]??t.tactic,signature=t.enhanced&&synergy&&assist&&synergy.powers.includes(assist.name);
@@ -125,14 +130,15 @@ function match(a,b,arena){
    // Tactical approaches reward complementary kit choices, never a random modifier.
    const suitable=t.kit.filter(x=>(tactic===1?['offense','mobility']:tactic===2?['defense','utility']:tactic===3?['control','utility']:[]).includes(x.role)).length/t.kit.length;
    const timing=tactic===1?[1,.85,.35][j]:tactic===2?[.35,.85,1][j]:tactic===3?[.55,1,.75][j]:0;
-   const tactical=tactic?timing*(suitable*2-.45)+(tactic===3&&synergy?.value ? .35 : 0):0;
+   const formationBonus=(main.formation===0&&j===0||assist?.formation===1&&j===1||main.formation===2&&j===2)?0.35:0;
+   const tactical=formationBonus+(tactic?timing*(suitable*2-.45)+(tactic===3&&synergy?.value ? .35 : 0):0);
    const value=base+role+coverage+terrain+advantage+cooperation-drain+tactical;
    power.push({main,assist,counter,synergy,value});breakdown.push({base,role:round(role),coverage:round(coverage),terrain:round(terrain),counter:round(advantage),synergy:round(cooperation),fatigue:round(drain),tactic:round(tactical),total:round(value)});
    used[side].add(main.name);totals[side]+=value*(j===2?1.25:1);
   }
   const lead=power[0].value===power[1].value?-1:power[0].value>power[1].value?0:1,other=1-lead;
   const previous=details.length?sides.findIndex(t=>t.i===details.at(-1).lead):-1;
-  details.push({title:phase.name,goal:phase.goal,text:[...sceneText(j,arena,sides,power,lead,previous),...(sides.some(t=>t.tacticStages?.[j]??t.tactic)?sides.map((t,k)=>t.name+' uses '+tactics[t.tacticStages?.[j]??t.tactic??0]+': '+(breakdown[k].tactic>=0?'+':'')+breakdown[k].tactic+' phase points from kit suitability.'):[])],powers:power.flatMap(p=>[p.main.name,...(p.assist?[p.assist.name]:[])]),breakdown,lead:lead<0?null:sides[lead].i});
+  details.push({title:phase.name,goal:phase.goal,text:[...sceneText(j,arena,sides,power,lead,previous).map((t,k)=>scenario?(k===0?scenario.incidents[j]:t.replace(/(?:the )?(?:final )?beacon/gi,scenario.objective)):t),...(sides.some(t=>t.tacticStages?.[j]??t.tactic)?sides.map((t,k)=>t.name+' uses '+tactics[t.tacticStages?.[j]??t.tactic??0]+': '+(breakdown[k].tactic>=0?'+':'')+breakdown[k].tactic+' phase points from kit suitability.'):[])],powers:power.flatMap(p=>[p.main.name,...(p.assist?[p.assist.name]:[])]),breakdown,lead:lead<0?null:sides[lead].i});
   for(let k=0;k<2;k++){const recover=sides[k].kit.some(x=>x.name==='Regeneration'||x.name==='Healing'||x.name==='Energy absorption');fatigue[k]+=Math.max(.3,(lead===k?.8:1.35)-(recover?.55:0));}
  }
  // No random winner: decisive objective is weighted, followed by unrounded score and raw balanced rating.
@@ -141,8 +147,8 @@ function match(a,b,arena){
  const axes=['base','role','coverage','terrain','counter','synergy','fatigue','tactic'],labels={base:'individual power quality',role:'phase suitability',coverage:'role diversity',terrain:'arena fit',counter:'direct ability counters',synergy:'power combinations',fatigue:'remaining endurance',tactic:'chosen tactical approach'};
  const why=axes.map(k=>({k,d:sum(details.map((d,j)=>((d.breakdown[wi][k]||0)-(d.breakdown[li][k]||0))*(k==='fatigue'?-1:1)*(j===2?1.25:1)))/3.25})).sort((x,y)=>y.d-x.d).filter(x=>x.d>0);
  const key=why.slice(0,3).map(x=>labels[x.k]+' (+'+round(x.d)+')').join(', ');
- const conclusion=w.name+' holds the beacon and advances. '+(totals[0]===totals[1]?'The builds finished on equal points. The published tie-break uses base quality, then the sorted power names.':'The margin is '+round(delta)+' modeled points. '+(key?'The biggest advantages were '+key+'.':''))+' '+(allEdges[wi][0]?allEdges[wi][0].a+' was especially useful against '+allEdges[wi][0].b+'. ':'')+(w.combos[0]?w.combos[0].text:'')+(lose.combos[0]?' '+lose.name+' remained dangerous through '+lose.combos[0].powers.join(' + ')+', but the combined matchup did not overcome the winner’s advantages.':'');
- return {a:a.i,b:b.i,arena,winner,scenes:details,score:totals.map(x=>round(x/3.25)),conclusion};
+ const conclusion=w.name+' completes '+(scenario?scenario.objective:'the beacon objective')+' and advances. '+(totals[0]===totals[1]?'The builds finished on equal points. The published tie-break uses base quality, then the sorted power names.':'The margin is '+round(delta)+' modeled points. '+(key?'The biggest advantages were '+key+'.':''))+' '+(allEdges[wi][0]?allEdges[wi][0].a+' was especially useful against '+allEdges[wi][0].b+'. ':'')+(w.combos[0]?w.combos[0].text:'')+(lose.combos[0]?' '+lose.name+' remained dangerous through '+lose.combos[0].powers.join(' + ')+', but the combined matchup did not overcome the winner’s advantages.':'');
+ return {a:a.i,b:b.i,arena,...(scenario?{scenario:scenario.name}:{}),winner,scenes:details,score:totals.map(x=>round(x/3.25)),conclusion};
 }
 function run(r){
  const rng=seedRandom(r.commitment),builds=r.players.map((p,i)=>build(r,p,i)),seed=builds.slice().sort((a,b)=>(b.base+b.balance*.025+(b.combos[0]?.value||0)*.55)-(a.base+a.balance*.025+(a.combos[0]?.value||0)*.55)||a.i-b.i).map(x=>x.i);
@@ -151,7 +157,7 @@ function run(r){
  while(active.length>1){
   const byes=active.slice(0,Math.max(0,size-active.length)),pair=active.slice(byes.length),next=byes.slice(),stage={name:active.length===2?'Championship':'Round '+(++roundNumber),matches:[],byes};
   while(pair.length){const a=pair.shift(),b=pair.pop();if(b===undefined){next.push(a);break;}
-   if(!venue.length)venue.push(...arenas);const arena=venue.splice(Math.floor(rng()*venue.length),1)[0],m=match(builds[a],builds[b],arena);
+   if(!venue.length)venue.push(...arenas);const arena=venue.splice(Math.floor(rng()*venue.length),1)[0],scenario=r.settings?.alternateScenarios?scenarios[(parseInt(r.commitment.slice(8,16),16)+matches.length)%scenarios.length]:null,m=match(builds[a],builds[b],scenario?{...arena,desc:arena.desc.replace(/(?:the )?(?:final )?beacon/gi,scenario.objective)}:arena,scenario);
    stage.matches.push(matches.length);matches.push(m);next.push(m.winner);out.push(m.winner===a?b:a);
   }
   stages.push(stage);active=next.sort((a,b)=>seed.indexOf(a)-seed.indexOf(b));size/=2;

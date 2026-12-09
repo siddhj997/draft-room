@@ -172,7 +172,7 @@ function attachHost(ctx){
      if(i<=0){await ctx.ref.child('requests/'+key).remove();return;}
      if(ctx.lastRequests.get(key)===req.id){await ctx.ref.child('requests/'+key).remove();return;}
      const next=copyRoom(ctx.room);let message='';
-     try{if(req.id.slice(0,8)!==next.commitment.slice(0,8))throw error('This request belongs to an earlier draft.',400);if(req.id.slice(8,16)==='facade01'&&req.action==='bid')E.action(next,i,{action:'tactic',round:req.round,amount:(req.amount-1)%4,stage:Math.floor((req.amount-1)/4)});else if(req.id.slice(8,16)==='facade02'&&req.action==='bid')E.action(next,i,{action:'ratingFlag',round:req.round,amount:req.amount});else if(next.phase==='trade')receiveTradeBid(ctx,next,i,req);else E.action(next,i,{action:req.action,round:req.round,amount:req.amount});}catch(e){message=e.message;}
+     try{if(req.id.slice(0,8)!==next.commitment.slice(0,8))throw error('This request belongs to an earlier draft.',400);if(req.id.slice(8,16)==='facade01'&&req.action==='bid')E.action(next,i,{action:'tactic',round:req.round,amount:(req.amount-1)%4,stage:Math.floor((req.amount-1)/4)});else if(req.id.slice(8,16)==='facade03'&&req.action==='bid')E.action(next,i,{action:'tactic',round:req.round,amount:(req.amount-1)%4,stage:Math.floor((req.amount-1)/4),formation:Array.from(req.id.slice(16,19),x=>parseInt(x,16)-1)});else if(req.id.slice(8,16)==='facade04'&&req.action==='bid')E.action(next,i,{action:'compareRating',round:req.round,amount:req.amount});else if(req.id.slice(8,16)==='facade02'&&req.action==='bid')E.action(next,i,{action:'ratingFlag',round:req.round,amount:req.amount});else if(next.phase==='trade')receiveTradeBid(ctx,next,i,req);else E.action(next,i,{action:req.action,round:req.round,amount:req.amount});}catch(e){message=e.message;}
      await publish(ctx,message?ctx.room:next,{['requests/'+key]:null,['replies/'+key]:{id:req.id,error:message.slice(0,500)}});
      ctx.lastRequests.set(key,req.id);
    }).catch(()=>{});
@@ -258,8 +258,10 @@ async function api(endpoint,b){
      if(endpoint==='state')return ctx.state;
      if(endpoint==='action'){
        if(b.action==='acceptHost'){if(ctx.state.hostOffer!==ctx.member)throw error('No host transfer offer.',400);await deadline(ctx.ref.child('handoff/accepted').set(true));return ctx.state;}
-       if(b.action==='tactic'||b.action==='ratingFlag'){
-        const id=ctx.state.commitment.slice(0,8)+(b.action==='tactic'?'facade01':'facade02')+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('');
+       if(['tactic','ratingFlag','compareRating'].includes(b.action)){
+        const formation=b.action==='tactic'&&Array.isArray(b.formation)&&b.formation.length===3&&b.formation.every(x=>Number.isInteger(x)&&x>=-1&&x<=9)?b.formation.map(x=>(x+1).toString(16)).join(''):'';
+        const prefix=b.action==='tactic'?(formation?'facade03':'facade01'):b.action==='compareRating'?'facade04':'facade02';
+        const id=ctx.state.commitment.slice(0,8)+prefix+formation+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('').slice(formation.length);
         await submitGuest(ctx,{action:'bid',round:b.round,amount:b.action==='tactic'?b.amount+1+4*(b.stage||0):b.amount},id);
        }else if(ctx.state.phase==='trade'){
         const requests=guestTradeBids(ctx.state,b),nonce=Array.from(crypto.getRandomValues(new Uint8Array(7)),v=>v.toString(16).padStart(2,'0')).join('');

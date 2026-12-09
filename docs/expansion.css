@@ -117,3 +117,10 @@
 .chat-form input{min-width:0;flex:1}
 .chat-form button{flex:none}
 @media(max-width:520px){.room-shell{padding-bottom:55px}.room-chat-widget{right:10px;bottom:10px}.chat-panel{width:calc(100vw - 20px)}}
+
+/* Tactical formations and compact battlefield status */
+.battle-map{border:1px solid var(--line,#c8c6bc);border-radius:12px;padding:12px;margin:12px 0}
+.battle-map h3{margin:0}.map-encounter{margin:8px 0;padding:8px 10px;border-radius:6px;background:#e9e5d6;font-weight:600;overflow-wrap:anywhere}
+.map-teams{gap:8px}.map-team{border:1px solid var(--line,#c8c6bc);padding:8px;border-radius:8px;min-width:0}
+.map-fighters{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.map-fighter{display:inline-flex;align-items:center;gap:4px;min-width:0;padding:3px 5px;border:1px solid #9aa999;border-radius:5px;font-size:.8rem;overflow-wrap:anywhere}.map-avatar{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none}.map-avatar img{width:100%;height:100%;object-fit:cover}.map-dot{color:#277341}.map-out{opacity:.58;border-color:#aaa}.map-out .map-dot{color:#9a3b37}.map-out .map-avatar{filter:grayscale(1)}
+.judge-settings,.formation-settings{padding:10px 12px}.judge-settings summary,.formation-settings summary{cursor:pointer;font-weight:600}.rating-note{padding:6px 0;border-bottom:1px solid var(--line,#ddd)}.rating-note summary{cursor:pointer}

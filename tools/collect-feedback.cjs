@@ -8,13 +8,16 @@ const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 const catalog=new Map(Object.entries(DraftPools).flatMap(([category,p])=>p.items.map(x=>[hash(JSON.stringify([category,x[0]])),{category,name:x[0]}])));
 const reasons=['Rating too high','Rating too low','Wrong criterion or matchup'];
 function aggregate(raw){
- const groups=new Map();
+ const groups=new Map(),pairs=new Map();
+ const add=row=>{const key=JSON.stringify(row);if(!groups.has(key))groups.set(key,{...row,count:0});groups.get(key).count++;};
  for(const [id,r] of Object.entries(raw||{})){
   if(!/^[a-f0-9]{64}$/.test(id)||!r||Object.keys(r).length!==8||!catalog.has(r.item)||![0,1].includes(r.model)||![1,2,3].includes(r.reason))continue;
   const scores=Array.from({length:5},(_,i)=>r['s'+i]);if(scores.some(x=>!Number.isInteger(x)||x<0||x>100))continue;
-  const row={...catalog.get(r.item),model:r.model?'alpha':'original',scores,reason:reasons[r.reason-1]},key=JSON.stringify(row);
-  if(!groups.has(key))groups.set(key,{...row,count:0});groups.get(key).count++;
+  const row={...catalog.get(r.item),model:r.model?'alpha':'original',scores,reason:reasons[r.reason-1]};
+  if(/c04fa912d001000[12]$/.test(id)){const p=pairs.get(id.slice(0,48))||{};p[id.at(-1)]=row;pairs.set(id.slice(0,48),p);}
+  else add(row);
  }
+ for(const {1:a,2:b} of pairs.values())if(a&&b&&a.category===b.category&&a.model===b.model&&a.name!==b.name&&a.reason==='Rating too low'&&b.reason==='Rating too high')add({...a,comparedWith:{name:b.name,scores:b.scores,preference:'rated higher than'}});
  return [...groups.values()].sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
 async function json(url,opts={}){const resp=await fetch(url,{...opts,signal:AbortSignal.timeout(20000)});if(!resp.ok)throw Error('Feedback service returned HTTP '+resp.status);return resp.json();}

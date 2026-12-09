@@ -37,5 +37,17 @@ const delay=()=>new Promise(r=>setTimeout(r,10));
  const old=await H.api('state',ha);assert.equal(old.me,1);assert.equal(old.phase,'auction');
  await H.api('action',{...ha,action:'bid',round:old.round,amount:1});await delay();assert.equal((await G.api('state',ga)).leader,1);
  await G.api('chat',ga);await delay();assert.equal((await G.api('chat',ga)).messages.length,2);
+ // Finish the auction, compare from the guest, then use a formation in a combat rematch.
+ const complete=async()=>{for(let i=0;i<100;i++){const s=await G.api('state',ga);if(!['auction','result'].includes(s.phase))return s;if(s.phase==='result')await G.api('action',{...ga,action:'next',round:s.round});else{const j=s.players.findIndex((_,j)=>!s.passed[j]&&s.leader!==j),a=j===0?ga:ha,client=j===0?G:H;await client.api('action',{...a,action:s.bid===0&&s.players[j].budget?'bid':'pass',round:s.round,amount:1});}await delay();}throw Error('auction did not finish');};
+ await complete();while((await G.api('state',ga)).reveal)await G.api('action',{...ga,action:'reveal'});await delay();
+ await H.api('action',{...ha,action:'compareRating',round:1,amount:2});await delay();
+ assert.equal((await G.api('state',ga)).feedback.length,2);
+ await G.api('action',{...ga,action:'rematch',category:'marvel',playerCount:2,picks:2,credits:20,enhanced:true});await delay();
+ await G.api('action',{...ga,action:'start'});const stage=await complete();assert.equal(stage.phase,'tactics');
+ await H.api('action',{...ha,action:'tactic',round:stage.round,amount:3,stage:0,formation:[1,0,-1]});await delay();
+ await G.api('action',{...ga,action:'tactic',round:stage.round,amount:0,stage:0,formation:[0,1,-1]});await delay();
+ let v=await G.api('state',ga);while(v.phase==='tactics'){await H.api('action',{...ha,action:'tactic',round:v.round,amount:1,stage:v.tactics.stage});await delay();await G.api('action',{...ga,action:'tactic',round:v.round,amount:2,stage:v.tactics.stage});await delay();v=await G.api('state',ga);}
+ while(v.reveal){v=await G.api('action',{...ga,action:'reveal'});}
+ assert.deepEqual(copy(v.formations[1]),[1,0,-1]);
  G.close();H.close();console.log('PASS: two independent browser clients, room-only chat transport, flood limit, consensual host transfer, re-sealed deck, preserved player seats, former host bidding as guest');
 })().catch(e=>{console.error(e);process.exitCode=1});

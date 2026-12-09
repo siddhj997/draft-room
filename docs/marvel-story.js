@@ -134,12 +134,12 @@ const rival=(a,b)=>rivalryPairs.some(([x,y])=>(a.name.includes(x)&&b.name.includ
 function run(r){
  let seed=parseInt(r.commitment.slice(0,8),16)>>>0;
  const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- const teams=r.players.map((p,side)=>p.roster.map(o=>{
+ const teams=r.players.map((p,side)=>p.roster.map((o,slot)=>{
   const row=r.deck[o.index],name=row[0],profile=window.DraftMarvelProfiles[name],move=moves[name];
   if(!profile||!move)throw Error('Missing screen-character story profile: '+name);
   const [power,versatility,durability,strategy,teamwork]=row.slice(2);
   const rating=power*.34+versatility*.22+durability*.20+strategy*.14+teamwork*.10;
-  return {name,side,tier:profile.tier,kind:profile.kind,power,versatility,durability,strategy,teamwork,rating,base:window.DraftMarvelPower(row),move,price:o.price,active:true,stamina:1,uses:0,elims:0,assists:0,impact:0};
+  return {name,side,formation:r.formations?.[side]?.indexOf(slot)??-1,tier:profile.tier,kind:profile.kind,power,versatility,durability,strategy,teamwork,rating,base:window.DraftMarvelPower(row),move,price:o.price,active:true,stamina:1,uses:0,elims:0,assists:0,impact:0};
  }));
  const people=teams.flat(),initial=people.length,live=()=>people.filter(x=>x.active),liveSides=()=>teams.map((t,i)=>t.some(x=>x.active)?i:-1).filter(x=>x>=0);
  const teamName=x=>r.players[x.side].name,events=[],out=[],rescueCount=teams.map(()=>0);let allianceCount=0,scene=0,lastPact=-99,previousActor=null;
@@ -159,7 +159,7 @@ function run(r){
  ];
  const pairFor=(a,h)=>r.settings?.enhanced&&namedPairs.find(([x,y])=>(a.name===x&&h.name===y)||(a.name===y&&h.name===x));
 
- const strength=x=>x.base*x.stamina,attack=(a,b)=>strength(a)*affinity(a,b)*(1+a.strategy/1000)*(tactic(a)===1?1.035:tactic(a)===2?.98:tactic(a)===3&&affinity(a,b)>1?1.025:1),defend=b=>strength(b)*(1+b.durability/1200)*(tactic(b)===2?1.04:tactic(b)===1?.985:1);
+ const strength=x=>x.base*x.stamina,attack=(a,b)=>strength(a)*affinity(a,b)*(1+a.strategy/1000)*(a.formation===0?1.025:1)*(tactic(a)===1?1.035:tactic(a)===2?.98:tactic(a)===3&&affinity(a,b)>1?1.025:1),defend=b=>strength(b)*(1+b.durability/1200)*(b.formation===2?1.025:1)*(tactic(b)===2?1.04:tactic(b)===1?.985:1);
  const alternate={
  "Infinity Ultron":"projects a beam from the Mind Stone while the Space Stone strips away @'s escape route",
  "Strange Supreme":"surrounds @ with a web of summoned mystical creatures and closes a protective spell around himself",
@@ -219,7 +219,7 @@ function run(r){
   for(const h of sorted.slice(0,3)){
    if(force>=defend(b)*1.04&&helpers.length)break;
    const diversity=h.kind===a.kind?.72:.92;
-   force+=attack(h,b)*diversity*(tactic(a)===3?1.06:1)*(pairFor(a,h)?1.08:1);helpers.push(h);
+   force+=attack(h,b)*diversity*(h.formation===1?1.04:1)*(tactic(a)===3?1.06:1)*(pairFor(a,h)?1.08:1);helpers.push(h);
   }
   return helpers.length&&a.tier>=b.tier-1&&helpers.every(h=>h.tier<=a.tier&&!solo(h,b))&&force>=defend(b)*1.04?{a,b,helpers,force}:null;
  }
@@ -352,9 +352,10 @@ function run(r){
  function encounterContext(a,b,helpers,coalition,final){
   const af=affinity(a,b),relative=a.tier-b.tier,force=attack(a,b),guard=defend(b);
   const opening=final?'Only the final objective remains.':helpers.length?'At '+locations[(scene+helpers.length)%locations.length]+', the supporting fighters split the opponent’s attention.':'The encounter shifts to '+locations[scene%locations.length]+'.';
+  const formationNote=(a.formation===0?' Lead formation adds a small attack advantage.':'')+(b.formation===2?' Defensive formation strengthens the target’s guard.':'')+(helpers.some(h=>h.formation===1)?' A designated support fighter improves the combined strike.':'');
   const mechanics=helpers.length?'The advantage is collective: '+a.name+' brings '+window.DraftMarvelProfiles[a.name].power+', while '+nameList(helpers)+' supports the approach.':relative>=2?'The gap in modeled power tiers is decisive ('+a.tier+' vs '+b.tier+').':af>1?'The ability matchup favors '+a.name+' (×'+af.toFixed(2)+'); '+b.name+' must defend against a specific counter.':force>=guard?'The attack has enough modeled force to break the defense at the current stamina.':'The encounter is resolved using the established tier and strength tie-break.';
   const stamina=b.stamina<.85?b.name+' enters with less reserve after prior exchanges.':'';
-  return {opening,mechanics:mechanics+(stamina?' '+stamina:''),dialogue:[quote(b,a),quote(a,b)]};
+  return {opening,mechanics:mechanics+formationNote+(stamina?' '+stamina:''),dialogue:[quote(b,a),quote(a,b)]};
  }
  // One dramatic scene per elimination. No arbitrary energy ticks, disconnected fights, or resurrected eliminated characters.
  while(liveSides().length>1){

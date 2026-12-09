@@ -12,7 +12,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);
 function player(name,credits=20,seat=randomHex(8)){return {name,seat,token:randomHex(24),budget:credits,roster:[]};}
 // Live rooms always use Alpha; explicit historical engine fixtures remain replayable.
 function liveSettings(b,category=b.category){return {...b,alpha:(b.category??category)!=='custom',interactive:true};}
-function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(b.picks??5),credits:Number(b.credits??20),cpuCount:Number(b.cpuCount??0),cpuDifficulty:['easy','medium','hard'].includes(b.cpuDifficulty)?b.cpuDifficulty:'medium',mystery:b.mystery===true||b.mystery==='on',bundles:b.bundles===true||b.bundles==='on',trading:b.trading===true||b.trading==='on',alpha:b.alpha===true||b.alpha==='on',interactive:b.interactive===true||b.interactive==='on',enhanced:b.enhanced===true||b.enhanced==='on',tournament:[0,3,5,7,10].includes(Number(b.tournament))?Number(b.tournament):0,mixCategories:Array.isArray(b.mixCategories)?[...new Set(b.mixCategories)].filter(id=>typeof id==='string'&&Object.hasOwn(pools,id)):[]};for(const [k,min,max] of [['playerCount',2,12],['picks',1,10],['credits',1,1000]])if(!Number.isInteger(s[k])||s[k]<min||s[k]>max)fail(k+' must be a whole number from '+min+' to '+max+'.');if(!Number.isInteger(s.cpuCount)||s.cpuCount<0||s.cpuCount>=s.playerCount)fail('CPU players must be between zero and one less than total players.');return s;}
+function settings(b){const s={playerCount:Number(b.playerCount??2),picks:Number(b.picks??5),credits:Number(b.credits??20),cpuCount:Number(b.cpuCount??0),cpuDifficulty:['easy','medium','hard'].includes(b.cpuDifficulty)?b.cpuDifficulty:'medium',mystery:b.mystery===true||b.mystery==='on',bundles:b.bundles===true||b.bundles==='on',trading:b.trading===true||b.trading==='on',alpha:b.alpha===true||b.alpha==='on',interactive:b.interactive===true||b.interactive==='on',enhanced:b.enhanced===true||b.enhanced==='on',alternateScenarios:b.alternateScenarios===true||b.alternateScenarios==='on',judgeWeights:Array.isArray(b.judgeWeights)&&b.judgeWeights.length===5&&b.judgeWeights.every(w=>Number.isInteger(w)&&w>=1&&w<=100)?b.judgeWeights.slice():null,tournament:[0,3,5,7,10].includes(Number(b.tournament))?Number(b.tournament):0,mixCategories:Array.isArray(b.mixCategories)?[...new Set(b.mixCategories)].filter(id=>typeof id==='string'&&Object.hasOwn(pools,id)):[]};for(const [k,min,max] of [['playerCount',2,12],['picks',1,10],['credits',1,1000]])if(!Number.isInteger(s[k])||s[k]<min||s[k]>max)fail(k+' must be a whole number from '+min+' to '+max+'.');if(!Number.isInteger(s.cpuCount)||s.cpuCount<0||s.cpuCount>=s.playerCount)fail('CPU players must be between zero and one less than total players.');return s;}
 function code(){let c;do{c=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(rooms.has(c));return c;}
 const itemKey=n=>n.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 // Select related pairs before sealing the deck. Both names remain covered by its commitment.
@@ -41,6 +41,9 @@ async function create(b,used={}){
   const cfg=settings(b);if(b.category==='custom')cfg.alpha=false;cfg.finale=b.category==='marvel'?'battle':b.finale!=='standard'&&window.DraftFinales.title(b.category)?'special':'standard';
   if(!['marvel','superpowers'].includes(b.category)||cfg.finale==='standard')cfg.interactive=false;
   if(b.category!=='mixed')cfg.mixCategories=[];
+  if(b.category!=='superpowers'||cfg.finale!=='special')cfg.alternateScenarios=false;
+  if(!window.DraftFinales?.canCustomize?.(b.category,cfg.finale))cfg.judgeWeights=null;
+  cfg.formationEnabled=true;
   if(rooms.size>=500)fail('Too many active rooms. Try again later.',503);
   const name=clean(b.name);if(!name)fail('Enter a player name.');
   let pool=Object.hasOwn(pools,b.category)?pools[b.category]:null;
@@ -88,7 +91,7 @@ async function create(b,used={}){
   const bundles=cfg.bundles&&cfg.picks>=2?prepareBundles(deckItems,x=>mixed?sourceByName.get(itemKey(x[0])):b.category,cfg.picks):{};
   const deckSources=mixed?deckItems.map(x=>sourceByName.get(itemKey(x[0]))):null;
   if(cfg.alpha&&b.category!=='custom'){if(!window.DraftAlpha)fail('Alpha scoring is unavailable. Refresh and try again.');deckItems=deckItems.map((x,i)=>window.DraftAlpha.row(mixed?deckSources[i]:b.category,x));}
-  const secret=JSON.stringify({...(cfg.alpha&&b.category!=='custom'?{ratingModel:'alpha-v1'}:{}),salt:randomHex(24),category:pool.label,criteria:pool.criteria,items:deckItems,...(cfg.bundles?{bundles}:{}),...(mixed?{sources:deckSources}:{})});
+  const secret=JSON.stringify({...(cfg.alpha&&b.category!=='custom'?{ratingModel:'alpha-v1'}:{}),salt:randomHex(24),category:pool.label,criteria:pool.criteria,items:deckItems,...(cfg.bundles?{bundles}:{}),...(mixed?{sources:deckSources}:{}),...(cfg.judgeWeights?{judgeWeights:cfg.judgeWeights}:{}),...(cfg.alternateScenarios?{alternateScenarios:true}:{})});
   const commitment=await hash(secret), deck=JSON.parse(secret).items;
   const r={code:code(),players:[player(name,cfg.credits)],settings:cfg,used:JSON.parse(JSON.stringify(used)),recycled,category:pool.label,categoryId:b.category,poolKey:id,criteria:pool.criteria,secret,commitment,deck,deckSources,bundles,quota,recycledRoles,lotSize:1,mysteryLot:false,tradeLog:[],tradeOffer:null,round:0,phase:'lobby',leader:null,bid:0,passed:[false],history:[],last:Date.now(),version:0,series:[0],ties:0,game:1,tournamentLog:[],ratingFeedback:[],tactics:null};
   if(b.category==='custom')r.customPool={label:pool.label,criteria:pool.criteria,items:all};
@@ -255,7 +258,7 @@ function resolveTrade(r,status){
  }
  r.tradeLog.push({...tradeNames(r,o),status});if(r.tradeLog.length>40)r.tradeLog.shift();r.tradeOffer=null;
 }
-function score(r,p){const totals=r.criteria.map((_,k)=>sum(p.roster.map(o=>r.deck[o.index][k+2])));const fit=r.quota?window.DraftFinales.lineupFit(r.categoryId,p.roster.map(o=>rowRole(r,o.index))):null,rawScore=sum(totals),deduction=fit?Math.round(fit.penalty*p.roster.length*r.criteria.length):0;return {totals,rawScore,score:rawScore-deduction,lineupPenalty:deduction,missingRoles:fit?.missing||[],items:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,scores:r.deck[o.index].slice(2),total:sum(r.deck[o.index].slice(2))}))};}
+function score(r,p){const totals=r.criteria.map((_,k)=>sum(p.roster.map(o=>r.deck[o.index][k+2])));const fit=r.quota?window.DraftFinales.lineupFit(r.categoryId,p.roster.map(o=>rowRole(r,o.index))):null,rawScore=r.settings.judgeWeights&&r.settings.finale==='standard'?Math.round(5*sum(totals.map((v,k)=>v*r.settings.judgeWeights[k]))/sum(r.settings.judgeWeights)):sum(totals),deduction=fit?Math.round(fit.penalty*p.roster.length*r.criteria.length):0;return {totals,rawScore,score:rawScore-deduction,lineupPenalty:deduction,missingRoles:fit?.missing||[],items:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,scores:r.deck[o.index].slice(2),total:sum(r.deck[o.index].slice(2))}))};}
 
 function revealPlan(r){
  if(r.battle?.storyVersion&&Array.isArray(r.battle.chapters))return {kind:'battle',total:r.battle.chapters.length+1,chapters:r.battle.chapters};
@@ -295,7 +298,7 @@ function revealView(r){
  if(kind==='power'){
   const f=r.finale,seen=r.tacticPreview?.kind==='power'?(r.tacticStage||0):0;
   const completed=f.matches.slice(0,Math.min(step,f.matches.length-1)).map((m,i)=>seen&&i===0?{...m,scenes:m.scenes.slice(seen)}:m),last=step>=f.matches.length?f.matches.at(-1):null;
-  return {...base,resumed:seen>0,heading:step===0?'Build your hero':last?'The final beacon':seen&&step===1?'The contest continues':'The arena opens',model:f.model,builds:step===0?f.builds.map(b=>({i:b.i,name:b.name,kit:b.kit.map(x=>({name:x.name,role:x.role,short:x.short})),roles:b.roles,combos:b.combos.map(c=>({powers:c.powers,text:c.text}))})):[],completed,championship:last?{a:last.a,b:last.b,arena:last.arena,scenes:last.scenes.slice(f.matches.length===1?seen:0,step===f.matches.length?1:2).map(({title,goal,text,powers})=>({title,goal,text,powers}))}:null};
+  return {...base,resumed:seen>0,heading:step===0?'Build your hero':last?'The final beacon':seen&&step===1?'The contest continues':'The arena opens',model:f.model,builds:step===0?f.builds.map(b=>({i:b.i,name:b.name,kit:b.kit.map(x=>({name:x.name,role:x.role,short:x.short})),roles:b.roles,combos:b.combos.map(c=>({powers:c.powers,text:c.text}))})):[],completed,championship:last?{a:last.a,b:last.b,arena:last.arena,scenario:last.scenario||null,scenes:last.scenes.slice(f.matches.length===1?seen:0,step===f.matches.length?1:2).map(({title,goal,text,powers})=>({title,goal,text,powers}))}:null};
  }
  if(kind==='duel'){
   const f=r.finale,completed=f.matches.slice(0,Math.min(step,f.matches.length-1)),last=step===f.matches.length?f.matches.at(-1):null;
@@ -323,8 +326,9 @@ const feedbackReasons=['Rating too high','Rating too low','Wrong criterion or ma
 function tacticsSupported(r){return r.settings.interactive&&['marvel','superpowers'].includes(r.categoryId)&&r.settings.finale!=='standard';}
 function endDraft(r){
  if(!tacticsSupported(r)){r.phase='finished';finish(r);return;}
- r.phase='tactics';r.tacticStage=0;r.tacticHistory=[];r.tacticPreview=null;r.tactics=r.players.map(p=>p.cpu?chooseTactic(r,p):null);
+ r.phase='tactics';r.tacticStage=0;r.formations=r.settings.formationEnabled?r.players.map(p=>p.cpu?autoFormation(p):null):null;r.tacticHistory=[];r.tacticPreview=null;r.tactics=r.players.map(p=>p.cpu?chooseTactic(r,p):null);
 }
+function autoFormation(p){return [0,p.roster.length>1?1:-1,p.roster.length>2?2:-1];}
 function chooseTactic(r,p){
  const kit=p.roster.map(o=>r.deck[o.index][0]);
  const roles=kit.map(n=>window.DraftPowerProfiles?.[n]?.role||window.DraftMarvelProfiles?.[n]?.kind);
@@ -336,6 +340,11 @@ function tactic(r,i,b){
  if(r.phase!=='tactics'||!r.players[i]||r.players[i].cpu)fail('Tactics are not open.');
  if(!Number.isInteger(b.amount)||b.amount<0||b.amount>=tacticNames.length||b.round!==r.round+1)fail('Choose a valid tactic.');
  if(b.stage!==undefined&&b.stage!==(r.tacticStage||0))fail('This tactical phase has already advanced.');if(r.tactics[i]!==null)fail('Your tactic is already locked.');
+ if((r.tacticStage||0)===0&&r.formations){
+  const f=b.formation??autoFormation(r.players[i]),n=r.players[i].roster.length;
+  if(!Array.isArray(f)||f.length!==3||f.some(x=>!Number.isInteger(x)||x< -1||x>=n)||new Set(f.filter(x=>x>=0)).size!==f.filter(x=>x>=0).length)fail('Choose different picks for each formation role.');
+  r.formations[i]=f.slice();
+ }
  r.tactics[i]=b.amount;
  if(r.tactics.every(x=>x!==null)){
   if(r.settings.enhanced){
@@ -345,7 +354,7 @@ function tactic(r,i,b){
     const battle=simulateBattle(r),cut=Math.max(1,Math.floor(r.deck.length/3));
     if(battle.turns>cut){r.tacticPreview={kind:'battle',events:battle.events.filter(e=>e.turn<=cut),remaining:r.players.map(p=>p.roster.map(o=>r.deck[o.index][0]).filter(n=>!battle.events.some(e=>e.turn<=cut&&e.type==='elimination'&&e.target===n)))};r.tacticStage=1;}
    }else if(r.categoryId==='superpowers'&&stage<2){
-    const f=window.DraftFinales.run(r),m=f.matches[0],scene=m.scenes[stage];r.tacticPreview={kind:'power',a:m.a,b:m.b,arena:m.arena,scene:{title:scene.title,goal:scene.goal,text:scene.text,powers:scene.powers}};r.tacticStage=stage+1;
+    const f=window.DraftFinales.run(r),m=f.matches[0],scene=m.scenes[stage];r.tacticPreview={kind:'power',a:m.a,b:m.b,arena:m.arena,scenario:m.scenario||null,scene:{title:scene.title,goal:scene.goal,text:scene.text,powers:scene.powers}};r.tacticStage=stage+1;
    }
    if(r.tacticStage>stage){r.tactics=r.players.map(p=>p.cpu?chooseTactic(r,p):null);return;}
   }
@@ -357,9 +366,19 @@ function flagRating(r,i,b){
  const index=b.round-1,reason=b.amount-1;
  if(!Number.isInteger(index)||index<0||index>=r.deck.length||!Number.isInteger(reason)||reason<0||reason>=feedbackReasons.length)fail('Choose a pick and feedback reason.');
  r.ratingFeedback||=[];
- if(r.ratingFeedback.some(x=>x.commitment===r.commitment&&x.index===index&&x.seat===r.players[i].seat))fail('You already flagged this pick.');
+ if(r.ratingFeedback.some(x=>x.commitment===r.commitment&&x.index===index&&x.seat===r.players[i].seat&&!x.comparison))fail('You already flagged this pick.');
  if(r.ratingFeedback.length>=500)fail('Feedback list is full; export it before creating a new room.');
  const x=r.deck[index];r.ratingFeedback.push({commitment:r.commitment,index,seat:r.players[i].seat,category:source(r,index),name:x[0],model:r.settings.alpha?'alpha':'original',scores:x.slice(2,7),reason:feedbackReasons[reason],game:r.game});
+}
+function compareRating(r,i,b){
+ if(r.phase!=='finished'||revealView(r)||!r.players[i]||r.players[i].cpu)fail('Feedback opens after the final reveal.');
+ const a=b.round-1,c=b.amount-1;
+ if(!Number.isInteger(a)||!Number.isInteger(c)||a<0||c<0||a>=r.deck.length||c>=r.deck.length||a===c||source(r,a)!==source(r,c)||source(r,a)==='custom')fail('Choose two different built-in picks from the same category.');
+ r.ratingFeedback||=[];const seat=r.players[i].seat;
+ if(r.ratingFeedback.some(x=>x.commitment===r.commitment&&x.seat===seat&&x.comparison&&[x.index,x.comparison.index].includes(a)&&[x.index,x.comparison.index].includes(c)))fail('You already compared this pair.');
+ if(r.ratingFeedback.length>=499)fail('Feedback list is full.');
+ const report=(index,other,reason)=>({commitment:r.commitment,index,seat,category:source(r,index),name:r.deck[index][0],model:r.settings.alpha?'alpha':'original',scores:r.deck[index].slice(2,7),reason,game:r.game,comparison:{index:other,name:r.deck[other][0],scores:r.deck[other].slice(2,7)}});
+ r.ratingFeedback.push(report(a,c,'Rating too low'),report(c,a,'Rating too high'));
 }
 function tournamentView(r,hideCurrent=false){
  const games=(r.tournamentLog||[]).filter(x=>!hideCurrent||x.commitment!==r.commitment),bySeat=new Map();
@@ -372,10 +391,10 @@ function tournamentView(r,hideCurrent=false){
  const target=r.settings.tournament||0,complete=target>0&&games.length>=target;
  return {target,complete,games,standings,champions:complete?standings.filter(x=>x.points===standings[0].points&&x.wins===standings[0].wins).map(x=>x.name):[]};
 }
-function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,quota:r.quota||null,lotRoles:r.quota&&['auction','result'].includes(r.phase)?Array.from({length:r.lotSize||1},(_,j)=>rowRole(r,r.round+j)):[],totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,cpu:!!p.cpu,personality:p.cpu?personality(p).name:null,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,index:o.index,category:source(r,o.index),role:rowRole(r,o.index)}))})),leader:r.leader,bid:r.bid,openingCPU:r.openingCPU??null,passed:r.passed,history:r.history, lotSize:r.lotSize||1,mysteryLot:!!r.mysteryLot,tradeOffer:r.tradeOffer?tradeNames(r,r.tradeOffer):null,tradeLog:r.tradeLog||[],item:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?{name:'Mystery '+((r.lotSize||1)>1?'bundle':'lot'),description:visibleHint(r),hints:visibleHints(r),mystery:true}:{name:r.deck[r.round][0],description:r.deck[r.round][1],category:source(r,r.round)}):null,lotItems:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?[]:Array.from({length:r.lotSize||1},(_,j)=>({name:r.deck[r.round+j][0],description:r.deck[r.round+j][1],category:source(r,r.round+j)}))):[]};s.hostOffer=r.hostOffer||null;s.tournament=tournamentView(r,r.phase==='finished'&&!!revealView(r));s.feedbackCount=(r.ratingFeedback||[]).length;if(r.phase==='tactics')s.tactics={locked:r.tactics.map(x=>x!==null),options:tacticNames,stage:r.tacticStage||0,preview:r.tacticPreview||null};if(r.phase==='finished'){const reveal=revealView(r);if(reveal){s.reveal=reveal;const winner=r.battle?r.battle.winner:r.finale?.winner;s.series=r.series.slice();if(winner!==null&&winner!==undefined)s.series[winner]--;else s.ties=Math.max(0,s.ties-1);}else{s.feedback=(r.ratingFeedback||[]).map(x=>({...x}));s.feedbackFlags=(r.ratingFeedback||[]).filter(x=>x.commitment===r.commitment&&x.seat===r.players[i].seat).map(x=>x.index);s.tacticChoices=r.tactics?.map(x=>tacticNames[x])||null;s.tacticHistory=r.tacticHistory?.map(a=>a.map(x=>tacticNames[x]))||[];s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;if(r.finale)s.finale=r.finale;}}return s;}
+function view(r,i){const s={code:r.code,me:i,phase:r.phase,version:r.version,round:r.round+1,category:r.category,categoryId:r.categoryId,recycled:!!r.recycled,usedCounts:Object.fromEntries(Object.entries(r.used).map(([k,v])=>[k,v.length])),settings:r.settings,quota:r.quota||null,lotRoles:r.quota&&['auction','result'].includes(r.phase)?Array.from({length:r.lotSize||1},(_,j)=>rowRole(r,r.round+j)):[],totalRounds:r.deck.length,game:r.game,series:r.series,ties:r.ties,criteria:r.criteria,commitment:r.commitment,players:r.players.map(p=>({name:p.name,seat:p.seat,cpu:!!p.cpu,personality:p.cpu?personality(p).name:null,budget:p.budget,roster:p.roster.map(o=>({name:r.deck[o.index][0],price:o.price,index:o.index,category:source(r,o.index),role:rowRole(r,o.index)}))})),leader:r.leader,bid:r.bid,openingCPU:r.openingCPU??null,passed:r.passed,history:r.history, lotSize:r.lotSize||1,mysteryLot:!!r.mysteryLot,tradeOffer:r.tradeOffer?tradeNames(r,r.tradeOffer):null,tradeLog:r.tradeLog||[],item:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?{name:'Mystery '+((r.lotSize||1)>1?'bundle':'lot'),description:visibleHint(r),hints:visibleHints(r),mystery:true}:{name:r.deck[r.round][0],description:r.deck[r.round][1],category:source(r,r.round)}):null,lotItems:r.phase==='auction'||r.phase==='result'?(r.mysteryLot&&r.phase==='auction'?[]:Array.from({length:r.lotSize||1},(_,j)=>({name:r.deck[r.round+j][0],description:r.deck[r.round+j][1],category:source(r,r.round+j)}))):[]};s.hostOffer=r.hostOffer||null;s.tournament=tournamentView(r,r.phase==='finished'&&!!revealView(r));s.feedbackCount=(r.ratingFeedback||[]).length;if(r.phase==='tactics')s.tactics={locked:r.tactics.map(x=>x!==null),options:tacticNames,stage:r.tacticStage||0,formationAvailable:!!r.formations,formation:r.formations?.[i]||null,preview:r.tacticPreview||null};if(r.phase==='finished'){const reveal=revealView(r);if(reveal){s.reveal=reveal;const winner=r.battle?r.battle.winner:r.finale?.winner;s.series=r.series.slice();if(winner!==null&&winner!==undefined)s.series[winner]--;else s.ties=Math.max(0,s.ties-1);}else{s.feedback=(r.ratingFeedback||[]).map(x=>({...x}));s.feedbackFlags=(r.ratingFeedback||[]).filter(x=>x.commitment===r.commitment&&x.seat===r.players[i].seat).map(x=>x.index);s.formations=r.formations||null;s.tacticChoices=r.tactics?.map(x=>tacticNames[x])||null;s.tacticHistory=r.tacticHistory?.map(a=>a.map(x=>tacticNames[x]))||[];s.results=r.players.map(p=>score(r,p));s.secret=r.secret;if(r.battle)s.battle=r.battle;if(r.finale)s.finale=r.finale;}}return s;}
 function action(r,i,b){
   if(b.action==='tactic')tactic(r,i,b);
-  else if(b.action==='ratingFlag')flagRating(r,i,b);
+  else if(b.action==='ratingFlag')flagRating(r,i,b);else if(b.action==='compareRating')compareRating(r,i,b);
   else if(['tradeOffer','tradeAccept','tradeDecline','tradeCancel','tradeFinish'].includes(b.action))trade(r,i,b);
   else if(b.action==='reveal'){const plan=revealPlan(r);if(i!==0||r.phase!=='finished'||!plan||r.revealStep===undefined||r.revealStep>=plan.total)fail('Only the host can advance an active finale.');r.revealStep++;}
   else if(b.action==='start'){if(i!==0||r.phase!=='lobby'||r.players.length!==r.settings.playerCount)fail('All configured players must join; only the host can start.');if(r.settings.tournament&&(r.tournamentLog||[]).length>=r.settings.tournament)fail('Start a new tournament in room settings first.');reveal(r);}
@@ -413,7 +432,7 @@ function finish(r){
 async function rematch(r,b){
  if(r.phase!=='finished'&&r.phase!=='lobby')fail('Finish the current draft before changing category.');if(revealView(r))fail('Reveal the finale before starting another draft.');
  const cfg=settings({...r.settings,...b});const reset=b.newTournament===true||b.newTournament==='on',priorGames=r.tournamentLog||[];if(priorGames.length&&!reset)cfg.tournament=r.settings.tournament||0;if(r.phase==='finished'&&cfg.tournament&&priorGames.length>=cfg.tournament&&!reset&&!b.replay)fail('Tournament complete. Start a new tournament in the room settings.');const humans=r.players.filter(p=>!p.cpu).length;if(cfg.playerCount-cfg.cpuCount<humans)fail('Reserve enough human seats for the players already in the room.');
- const category=b.category??r.categoryId;
+ const category=b.category??r.categoryId;if(category!==r.categoryId&&!Object.hasOwn(b,'judgeWeights'))cfg.judgeWeights=null;
  const custom=category==='custom'&&!Array.isArray(b.items)?(r.categoryId==='custom'?(r.customPool||{label:r.category,criteria:r.criteria,items:r.deck}):{}):{};
  const next=await create({...custom,...b,...cfg,category,finale:b.finale??r.settings.finale,name:r.players[0].name},r.used);
  rooms.delete(next.code);

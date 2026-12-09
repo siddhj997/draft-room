@@ -16,9 +16,10 @@ window.DraftFeedback=(()=>{
  async function archive(flags){
   for(const f of flags||[]){
    if(!valid(f))continue;
-   const identity=JSON.stringify([f.commitment,f.seat,f.index]);
+   const identity=JSON.stringify([f.commitment,f.seat,f.index,...(f.comparison?[f.comparison.index]:[])]);
    if(seen.has(identity))continue;
-   const id=await hash('draft-feedback-v1:'+identity),item=await hash(JSON.stringify([f.category,f.name]));
+   const pair=f.comparison?await hash('draft-comparison-v1:'+JSON.stringify([f.commitment,f.seat,...[f.index,f.comparison.index].sort((a,b)=>a-b)])):null;
+   const id=pair?pair.slice(0,48)+(f.reason==='Rating too low'?'c04fa912d0010001':'c04fa912d0010002'):await hash('draft-feedback-v1:'+identity),item=await hash(JSON.stringify([f.category,f.name]));
    // Separate random draft/seat fingerprints are never retained in the record.
    pending.set(id,{item,model:f.model==='alpha'?1:0,reason:reasons.indexOf(f.reason)+1,s0:f.scores[0],s1:f.scores[1],s2:f.scores[2],s3:f.scores[3],s4:f.scores[4]});
    seen.add(identity);save();

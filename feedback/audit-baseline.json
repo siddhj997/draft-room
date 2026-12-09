@@ -1,0 +1,805 @@
+{
+  "model": "alpha-v1",
+  "notes": "Baseline review signals only; no automatic rating change. Large identical groups may reflect balanced ratings or shared rubrics. Scenic and destinations use different criteria definitions.",
+  "overlapMismatches": [
+    {
+      "item": "travel|Iguazú Falls",
+      "entries": [
+        {
+          "category": "destinations",
+          "scores": [
+            99,
+            95,
+            99,
+            99,
+            95
+          ]
+        },
+        {
+          "category": "scenic",
+          "scores": [
+            98,
+            97,
+            97,
+            94,
+            98
+          ]
+        },
+        {
+          "category": "vacation_all",
+          "scores": [
+            99,
+            95,
+            99,
+            99,
+            95
+          ]
+        }
+      ]
+    },
+    {
+      "item": "travel|Niagara Falls",
+      "entries": [
+        {
+          "category": "destinations",
+          "scores": [
+            99,
+            95,
+            99,
+            99,
+            95
+          ]
+        },
+        {
+          "category": "scenic",
+          "scores": [
+            97,
+            95,
+            96,
+            95,
+            98
+          ]
+        },
+        {
+          "category": "vacation_all",
+          "scores": [
+            99,
+            95,
+            99,
+            99,
+            95
+          ]
+        }
+      ]
+    }
+  ],
+  "anchorChecks": [
+    {
+      "category": "movies",
+      "higher": "Hidden Figures",
+      "lower": "The Super Mario Bros. Movie",
+      "higherScore": 97.25,
+      "lowerScore": 91.15,
+      "metric": "weighted rating",
+      "reviewSignal": null
+    },
+    {
+      "category": "music",
+      "higher": "God's Plan — Drake",
+      "lower": "Faded — Alan Walker",
+      "higherScore": 96.25,
+      "lowerScore": 89.75,
+      "metric": "weighted rating",
+      "reviewSignal": null
+    },
+    {
+      "category": "music",
+      "higher": "Pink + White — Frank Ocean",
+      "lower": "Faded — Alan Walker",
+      "higherScore": 96.6,
+      "lowerScore": 89.75,
+      "metric": "weighted rating",
+      "reviewSignal": null
+    },
+    {
+      "category": "music",
+      "higher": "Someone Like You — Adele",
+      "lower": "Faded — Alan Walker",
+      "higherScore": 96.4,
+      "lowerScore": 89.75,
+      "metric": "weighted rating",
+      "reviewSignal": null
+    },
+    {
+      "category": "marvel",
+      "higher": "Galactus",
+      "lower": "Scarlet Witch",
+      "higherScore": 114.46,
+      "lowerScore": 40.38,
+      "metric": "battle base power",
+      "reviewSignal": null
+    }
+  ],
+  "largeTieGroups": [
+    {
+      "category": "games",
+      "items": 145,
+      "distinctVectors": 11,
+      "largestTie": {
+        "scores": "99,95,95,95,95",
+        "count": 35,
+        "examples": [
+          "Hollow Knight",
+          "Fallout 3",
+          "Fallout 4",
+          "Fallout: New Vegas",
+          "The Last of Us Part II",
+          "God of War Ragnarök"
+        ]
+      }
+    },
+    {
+      "category": "properties",
+      "items": 38,
+      "distinctVectors": 20,
+      "largestTie": {
+        "scores": "99,94,99,99,99",
+        "count": 8,
+        "examples": [
+          "Miami Beach Penthouse",
+          "Hamptons Beach Estate",
+          "Tokyo Skyline Penthouse",
+          "French Riviera Villa",
+          "Hawaii Oceanfront Villa",
+          "New York Central Park Penthouse"
+        ]
+      }
+    },
+    {
+      "category": "destinations",
+      "items": 102,
+      "distinctVectors": 22,
+      "largestTie": {
+        "scores": "95,99,99,95,95",
+        "count": 32,
+        "examples": [
+          "Hong Kong",
+          "Bangkok, Thailand",
+          "Dubai, UAE",
+          "Madrid, Spain",
+          "Lisbon, Portugal",
+          "Edinburgh, Scotland"
+        ]
+      }
+    },
+    {
+      "category": "activities",
+      "items": 74,
+      "distinctVectors": 21,
+      "largestTie": {
+        "scores": "99,99,99,99,99",
+        "count": 18,
+        "examples": [
+          "Disneyland VIP Tour",
+          "Universal Studios VIP Tour",
+          "Super Nintendo World",
+          "Harry Potter Studio Tour",
+          "World Cup Final Tickets",
+          "Super Bowl Tickets"
+        ]
+      }
+    },
+    {
+      "category": "music",
+      "items": 382,
+      "distinctVectors": 40,
+      "largestTie": {
+        "scores": "93,93,96,94,96",
+        "count": 106,
+        "examples": [
+          "Hips Don't Lie — Shakira feat. Wyclef Jean",
+          "Stronger — Kanye West",
+          "Toxic — Britney Spears",
+          "I Gotta Feeling — The Black Eyed Peas",
+          "A Thousand Miles — Vanessa Carlton",
+          "Fireflies — Owl City"
+        ]
+      }
+    },
+    {
+      "category": "music1960",
+      "items": 28,
+      "distinctVectors": 10,
+      "largestTie": {
+        "scores": "93,93,94,94,94",
+        "count": 10,
+        "examples": [
+          "(I Can't Get No) Satisfaction — The Rolling Stones",
+          "Come Together — The Beatles",
+          "Something — The Beatles",
+          "Paint It Black — The Rolling Stones",
+          "Wouldn't It Be Nice — The Beach Boys",
+          "House of the Rising Sun — The Animals"
+        ]
+      }
+    },
+    {
+      "category": "music1970",
+      "items": 45,
+      "distinctVectors": 11,
+      "largestTie": {
+        "scores": "91,91,91,91,91",
+        "count": 17,
+        "examples": [
+          "Kashmir — Led Zeppelin",
+          "Immigrant Song — Led Zeppelin",
+          "Take It Easy — Eagles",
+          "Starman — David Bowie",
+          "Tiny Dancer — Elton John",
+          "Your Song — Elton John"
+        ]
+      }
+    },
+    {
+      "category": "music1980",
+      "items": 47,
+      "distinctVectors": 9,
+      "largestTie": {
+        "scores": "91,91,91,91,91",
+        "count": 23,
+        "examples": [
+          "Blue Monday — New Order",
+          "When Doves Cry — Prince",
+          "Kiss — Prince",
+          "Material Girl — Madonna",
+          "Like a Virgin — Madonna",
+          "How Will I Know — Whitney Houston"
+        ]
+      }
+    },
+    {
+      "category": "music1990",
+      "items": 73,
+      "distinctVectors": 13,
+      "largestTie": {
+        "scores": "91,91,91,91,91",
+        "count": 28,
+        "examples": [
+          "Lithium — Nirvana",
+          "Alive — Pearl Jam",
+          "Black Hole Sun — Soundgarden",
+          "Song 2 — Blur",
+          "Bitter Sweet Symphony — The Verve",
+          "Losing My Religion — R.E.M."
+        ]
+      }
+    },
+    {
+      "category": "music2000",
+      "items": 99,
+      "distinctVectors": 20,
+      "largestTie": {
+        "scores": "93,93,96,94,96",
+        "count": 30,
+        "examples": [
+          "Hips Don't Lie — Shakira feat. Wyclef Jean",
+          "Ms. Jackson — Outkast",
+          "Without Me — Eminem",
+          "Gold Digger — Kanye West",
+          "Stronger — Kanye West",
+          "Empire State of Mind — Jay-Z"
+        ]
+      }
+    },
+    {
+      "category": "music2010",
+      "items": 207,
+      "distinctVectors": 29,
+      "largestTie": {
+        "scores": "93,93,96,94,96",
+        "count": 61,
+        "examples": [
+          "Royals — Lorde",
+          "24K Magic — Bruno Mars",
+          "Shake It Off — Taylor Swift",
+          "Summertime Sadness — Lana Del Rey",
+          "when the party's over — Billie Eilish",
+          "Into You — Ariana Grande"
+        ]
+      }
+    },
+    {
+      "category": "music2020",
+      "items": 130,
+      "distinctVectors": 20,
+      "largestTie": {
+        "scores": "93,93,96,94,96",
+        "count": 39,
+        "examples": [
+          "Save Your Tears — The Weeknd",
+          "Levitating — Dua Lipa",
+          "good 4 u — Olivia Rodrigo",
+          "deja vu — Olivia Rodrigo",
+          "vampire — Olivia Rodrigo",
+          "Please Please Please — Sabrina Carpenter"
+        ]
+      }
+    },
+    {
+      "category": "music_rap",
+      "items": 100,
+      "distinctVectors": 22,
+      "largestTie": {
+        "scores": "93,93,94,94,94",
+        "count": 30,
+        "examples": [
+          "Nuthin' but a 'G' Thang — Dr. Dre & Snoop Dogg",
+          "Through the Wire — Kanye West",
+          "EARFQUAKE — Tyler, the Creator",
+          "Hypnotize — The Notorious B.I.G.",
+          "Big Poppa — The Notorious B.I.G.",
+          "Heartless — Kanye West"
+        ]
+      }
+    },
+    {
+      "category": "music_pop",
+      "items": 281,
+      "distinctVectors": 32,
+      "largestTie": {
+        "scores": "93,93,96,94,96",
+        "count": 96,
+        "examples": [
+          "Royals — Lorde",
+          "Save Your Tears — The Weeknd",
+          "Levitating — Dua Lipa",
+          "Hips Don't Lie — Shakira feat. Wyclef Jean",
+          "Single Ladies (Put a Ring on It) — Beyoncé",
+          "Yeah! — Usher"
+        ]
+      }
+    },
+    {
+      "category": "music_rock",
+      "items": 120,
+      "distinctVectors": 16,
+      "largestTie": {
+        "scores": "91,91,91,91,91",
+        "count": 42,
+        "examples": [
+          "The Sound of Silence — Simon & Garfunkel",
+          "Help! — The Beatles",
+          "Gimme Shelter — The Rolling Stones",
+          "Fortunate Son — Creedence Clearwater Revival",
+          "Bad Moon Rising — Creedence Clearwater Revival",
+          "Kashmir — Led Zeppelin"
+        ]
+      }
+    },
+    {
+      "category": "music_alternative",
+      "items": 72,
+      "distinctVectors": 13,
+      "largestTie": {
+        "scores": "91,91,91,91,91",
+        "count": 26,
+        "examples": [
+          "With or Without You — U2",
+          "Welcome to the Jungle — Guns N' Roses",
+          "Paradise City — Guns N' Roses",
+          "Eye of the Tiger — Survivor",
+          "The Final Countdown — Europe",
+          "Dancing in the Dark — Bruce Springsteen"
+        ]
+      }
+    },
+    {
+      "category": "music_dance",
+      "items": 87,
+      "distinctVectors": 13,
+      "largestTie": {
+        "scores": "91,91,91,91,91",
+        "count": 45,
+        "examples": [
+          "Blue Monday — New Order",
+          "This Is What You Came For — Calvin Harris feat. Rihanna",
+          "Mi Gente — J Balvin & Willy William",
+          "We Are Family — Sister Sledge",
+          "Sir Duke — Stevie Wonder",
+          "Let's Stay Together — Al Green"
+        ]
+      }
+    },
+    {
+      "category": "music_electronic",
+      "items": 49,
+      "distinctVectors": 5,
+      "largestTie": {
+        "scores": "91,91,91,91,91",
+        "count": 27,
+        "examples": [
+          "Blue Monday — New Order",
+          "This Is What You Came For — Calvin Harris feat. Rihanna",
+          "Tainted Love — Soft Cell",
+          "What Is Love — Haddaway",
+          "Digital Love — Daft Punk",
+          "Sandstorm — Darude"
+        ]
+      }
+    },
+    {
+      "category": "music_country",
+      "items": 38,
+      "distinctVectors": 10,
+      "largestTie": {
+        "scores": "93,93,94,94,94",
+        "count": 13,
+        "examples": [
+          "Jolene — Dolly Parton",
+          "Crazy — Patsy Cline",
+          "You Belong with Me — Taylor Swift",
+          "Last Night — Morgan Wallen",
+          "I Had Some Help — Post Malone & Morgan Wallen",
+          "Our Song — Taylor Swift"
+        ]
+      }
+    },
+    {
+      "category": "music_latin",
+      "items": 34,
+      "distinctVectors": 7,
+      "largestTie": {
+        "scores": "91,91,91,91,91",
+        "count": 16,
+        "examples": [
+          "Mi Gente — J Balvin & Willy William",
+          "Bidi Bidi Bom Bom — Selena",
+          "Amor Prohibido — Selena",
+          "La Tortura — Shakira",
+          "Obsesión — Aventura",
+          "Danza Kuduro — Don Omar & Lucenzo"
+        ]
+      }
+    },
+    {
+      "category": "music_kpop",
+      "items": 51,
+      "distinctVectors": 7,
+      "largestTie": {
+        "scores": "91,91,93,91,93",
+        "count": 27,
+        "examples": [
+          "Blood Sweat & Tears — BTS",
+          "DDU-DU DDU-DU — BLACKPINK",
+          "Gee — Girls' Generation",
+          "Fake Love — BTS",
+          "Boy With Luv — BTS",
+          "Kill This Love — BLACKPINK"
+        ]
+      }
+    },
+    {
+      "category": "nfl",
+      "items": 104,
+      "distinctVectors": 44,
+      "largestTie": {
+        "scores": "99,97,99,99,99",
+        "count": 36,
+        "examples": [
+          "Jerry Rice",
+          "Ben Roethlisberger",
+          "Philip Rivers",
+          "Eli Manning",
+          "Matthew Stafford",
+          "Troy Aikman"
+        ]
+      }
+    },
+    {
+      "category": "soccer",
+      "items": 98,
+      "distinctVectors": 50,
+      "largestTie": {
+        "scores": "99,97,99,99,99",
+        "count": 24,
+        "examples": [
+          "Kaká",
+          "Francesco Totti",
+          "Giorgio Chiellini",
+          "Robin van Persie",
+          "Thomas Müller",
+          "Mesut Özil"
+        ]
+      }
+    },
+    {
+      "category": "dc",
+      "items": 64,
+      "distinctVectors": 8,
+      "largestTie": {
+        "scores": "88,95,95,99,95",
+        "count": 18,
+        "examples": [
+          "Batman",
+          "Lex Luthor",
+          "The Joker",
+          "Harley Quinn",
+          "Catwoman",
+          "Riddler"
+        ]
+      }
+    },
+    {
+      "category": "starwars",
+      "items": 65,
+      "distinctVectors": 7,
+      "largestTie": {
+        "scores": "90,96,96,99,96",
+        "count": 19,
+        "examples": [
+          "Han Solo",
+          "Leia Organa",
+          "Chewbacca",
+          "Lando Calrissian",
+          "Grand Admiral Thrawn",
+          "Captain Rex"
+        ]
+      }
+    },
+    {
+      "category": "cars",
+      "items": 63,
+      "distinctVectors": 9,
+      "largestTie": {
+        "scores": "99,96,99,99,99",
+        "count": 13,
+        "examples": [
+          "Pagani Huayra",
+          "Lamborghini Veneno",
+          "Lamborghini Aventador",
+          "Lamborghini Huracán",
+          "Lamborghini Revuelto",
+          "Lamborghini Murciélago"
+        ]
+      }
+    },
+    {
+      "category": "tv",
+      "items": 67,
+      "distinctVectors": 7,
+      "largestTie": {
+        "scores": "94,94,94,94,94",
+        "count": 17,
+        "examples": [
+          "Wednesday (TV series)",
+          "Squid Game",
+          "Money Heist",
+          "The Boys (TV series)",
+          "Invincible (TV series)",
+          "The Mandalorian"
+        ]
+      }
+    },
+    {
+      "category": "resorts",
+      "items": 54,
+      "distinctVectors": 5,
+      "largestTie": {
+        "scores": "99,99,99,99,99",
+        "count": 18,
+        "examples": [
+          "Soneva Fushi",
+          "Soneva Jani",
+          "Gili Lankanfushi",
+          "One&Only Reethi Rah",
+          "Four Seasons Resort Bora Bora",
+          "The St. Regis Bora Bora Resort"
+        ]
+      }
+    },
+    {
+      "category": "foods",
+      "items": 81,
+      "distinctVectors": 5,
+      "largestTie": {
+        "scores": "94,94,94,94,94",
+        "count": 28,
+        "examples": [
+          "Paneer tikka masala",
+          "Quesadilla",
+          "Nachos",
+          "Grilled cheese sandwich",
+          "Macaroni and cheese",
+          "Fish and chips"
+        ]
+      }
+    },
+    {
+      "category": "parks",
+      "items": 57,
+      "distinctVectors": 5,
+      "largestTie": {
+        "scores": "99,94,88,94,94",
+        "count": 18,
+        "examples": [
+          "Cedar Point",
+          "Six Flags Magic Mountain",
+          "Six Flags Great Adventure",
+          "Knott’s Berry Farm",
+          "Busch Gardens Tampa Bay",
+          "Busch Gardens Williamsburg"
+        ]
+      }
+    },
+    {
+      "category": "flags",
+      "items": 69,
+      "distinctVectors": 3,
+      "largestTie": {
+        "scores": "88,88,88,88,88",
+        "count": 41,
+        "examples": [
+          "France",
+          "Germany",
+          "Italy",
+          "Spain",
+          "Portugal",
+          "Sweden"
+        ]
+      }
+    },
+    {
+      "category": "brands",
+      "items": 64,
+      "distinctVectors": 3,
+      "largestTie": {
+        "scores": "88,88,99,88,99",
+        "count": 38,
+        "examples": [
+          "Tesla",
+          "McLaren",
+          "Bugatti",
+          "Reddit",
+          "Twitch",
+          "Epic Games"
+        ]
+      }
+    },
+    {
+      "category": "gaming_setups",
+      "items": 30,
+      "distinctVectors": 6,
+      "largestTie": {
+        "scores": "99,95,99,99,99",
+        "count": 7,
+        "examples": [
+          "Triple-monitor racing cockpit",
+          "Neon cyberpunk setup",
+          "VR room-scale arena",
+          "Flight-simulator cockpit",
+          "RGB spaceship setup",
+          "Anime-themed setup"
+        ]
+      }
+    },
+    {
+      "category": "landmarks",
+      "items": 34,
+      "distinctVectors": 5,
+      "largestTie": {
+        "scores": "99,94,99,99,99",
+        "count": 11,
+        "examples": [
+          "Eiffel Tower",
+          "Statue of Liberty",
+          "Sydney Opera House",
+          "Big Ben",
+          "Christ the Redeemer",
+          "Sagrada Família"
+        ]
+      }
+    },
+    {
+      "category": "fast_food",
+      "items": 32,
+      "distinctVectors": 4,
+      "largestTie": {
+        "scores": "94,94,94,94,94",
+        "count": 11,
+        "examples": [
+          "Little Caesars",
+          "Papa Johns",
+          "Dairy Queen",
+          "Sonic Drive-In",
+          "Jack in the Box",
+          "Arby's"
+        ]
+      }
+    },
+    {
+      "category": "dinosaurs",
+      "items": 30,
+      "distinctVectors": 7,
+      "largestTie": {
+        "scores": "92,92,99,99,99",
+        "count": 6,
+        "examples": [
+          "Velociraptor",
+          "Allosaurus",
+          "Carnotaurus",
+          "Utahraptor",
+          "Deinonychus",
+          "Dilophosaurus"
+        ]
+      }
+    },
+    {
+      "category": "cities",
+      "items": 35,
+      "distinctVectors": 5,
+      "largestTie": {
+        "scores": "88,88,99,88,99",
+        "count": 11,
+        "examples": [
+          "San Diego",
+          "Los Angeles",
+          "Seattle",
+          "Chicago",
+          "Miami",
+          "Austin, Texas"
+        ]
+      }
+    },
+    {
+      "category": "empires",
+      "items": 30,
+      "distinctVectors": 4,
+      "largestTie": {
+        "scores": "99,88,99,99,99",
+        "count": 9,
+        "examples": [
+          "Persian Achaemenid Empire",
+          "Ottoman Empire",
+          "British Empire",
+          "Byzantine Empire",
+          "Mughal Empire",
+          "Tang dynasty"
+        ]
+      }
+    },
+    {
+      "category": "game_characters",
+      "items": 40,
+      "distinctVectors": 4,
+      "largestTie": {
+        "scores": "88,88,88,88,99",
+        "count": 16,
+        "examples": [
+          "Luigi",
+          "Princess Peach",
+          "Bowser",
+          "Yoshi",
+          "Princess Zelda",
+          "Ganondorf"
+        ]
+      }
+    },
+    {
+      "category": "mythology",
+      "items": 34,
+      "distinctVectors": 4,
+      "largestTie": {
+        "scores": "88,99,99,99,99",
+        "count": 19,
+        "examples": [
+          "Athena",
+          "Apollo",
+          "Artemis",
+          "Ares",
+          "Aphrodite",
+          "Hermes"
+        ]
+      }
+    }
+  ]
+}
