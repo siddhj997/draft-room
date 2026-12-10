@@ -49,6 +49,8 @@
  "DNA — BTS":{v:[94,95,94,95,94],note:'Recognizable international K-pop staple.'},
  "Moonlight — Kali Uchis":{v:[94,95,97,95,96],note:'Smooth, playlist-friendly contemporary pop/R&B.'}
  };
+ Object.assign(exact,window.DraftExpansionMusic||{});
+ exact["Ain't No Sunshine — Bill Withers"]={v:[99,97,99,98,99],note:"Signature hit or enduring favorite with broad recognition and strong listening appeal."};
  const scores=new Map(),notes=Object.create(null);
  for(const [id,pool] of Object.entries(window.DraftPools))if(id.startsWith('music')){
   pool.criteria=['Songwriting','Performance','Replayability','Cultural impact','Student appeal'];

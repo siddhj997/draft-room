@@ -80,3 +80,7 @@ The design replaces the neutral gradient/card layout with a paper catalogue visu
 ### Release 38 — Light / dark appearance
 
 The header's Light / Dark switch retains the paper auction-catalogue layout and adds a warm charcoal alternative. The preference defaults to light and is saved only in the player's browser (when local storage is available). Switching does not rerender the game, change room settings, touch the committed deck, or require any Firebase changes. Run `node tests/test-theme.cjs` for the theme-specific regression checks.
+
+### Release 39 — Expanded small pools
+
+All 23 built-in pools previously below 60 entries now have 80: 894 additional picks, appended after the existing entries. Pools already at 60 or higher were not expanded. New Alpha rows use separate editorial assessments and bounded category scales; prior Alpha and original scores are retained. New power picks have defined roles, elements and action text for the existing combat engine. WNBA additions have position metadata. Reference context includes official ATP/WTA, Formula 1, WNBA and PGA career records, existing music research, and public reference articles; scores remain subjective game judgments rather than measured student preferences. Fictional properties, setups and powers have explicitly labeled original concept illustrations. New verified reference images are delivered from same-origin category packs when available; two remaining references use direct external images with the existing lookup/fallback rather than being represented as exact photos.

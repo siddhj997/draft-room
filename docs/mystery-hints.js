@@ -118,6 +118,7 @@ for(const [g,ns] of Object.entries(empires))put('empires','Historical region: '+
 function hint(id,row,role){
  const [name,desc='']=row;
  if(id==='vacation_all')id=window.DraftVacationSources[name];
+ if(window.DraftExpansionHints?.[id+'|'+name])return window.DraftExpansionHints[id+'|'+name];
  if(['scenic','destinations','cities','landmarks','resorts','parks'].includes(id))return travel(id,name,desc)||'Region: '+(region[desc.split('·')[0].trim()]||'International destination');
  if(id==='flags')return 'Region: '+(region[name]||'International');
  if(groups[id]?.[name])return groups[id][name];
