@@ -38,11 +38,13 @@ module.exports={
  ['78687','Enthusiast car with practical tradeoffs; engineering or handling appeal.','Subaru WRX STI|Honda Civic Type R|Tesla Roadster (2008)|BMW i8']
  ],
  foods:[
- ['99999','Broad appeal, contrasts of texture and customizable variations.','Pizza|Tacos|Hamburger|Sushi|Burrito|Fried chicken'],
+ ['99999','Broad appeal, contrasts of texture and customizable variations.','Pizza|Tacos|Hamburger|Sushi|Fried chicken'],
+ ['99989','Highly customizable fillings and contrasting textures; widely liked, but nationally reported youth consumption is lower than tacos and comparable to quesadillas. Popularity one band below the strongest category anchors; the remaining traits are unchanged.','Burrito'],
  ['98989','Deep savory flavor and satisfying texture; many regional variations.','Ramen|Biryani|Dumplings|Pho|Pad Thai|Pasta carbonara|Lasagna|Butter chicken|Steak|Barbecue ribs|Chicken wings|Shawarma|Bibimbap|Korean fried chicken|Katsu curry|Fried rice|Dim sum|Bánh mì'],
  ['88888','Distinct flavor and appealing comfort-food texture; more specific palate.','Paneer tikka masala|Quesadilla|Nachos|Grilled cheese sandwich|Macaroni and cheese|Fish and chips|Falafel|Hummus|Samosa|Dosa|Naan|Chole bhature|Pav bhaji|Chow mein|Tteokbokki|Tempura|Baozi|Poutine|Tom yum|Massaman curry|Enchiladas|Empanada|Paella|Risotto|Gnocchi|French onion soup|Clam chowder|Lobster roll'],
  ['89899','Sweet or crisp crowd-pleaser; variations and high craving appeal.','French fries|Chocolate chip cookies|Chocolate brownie|Cheesecake|Ice cream|Tiramisu|Pancakes|Waffles|Crêpe|Churros|Doughnuts|Apple pie|Chocolate cake|Cinnamon roll|Gelato|Baklava|Gulab jamun|Mochi|Bubble tea|Croissant|Garlic bread'],
- ['78777','Lighter snack or simple accompaniment; satisfying but less complete.','Açaí bowl|Avocado toast|Bagel|Pretzel|Focaccia|Caprese salad|Greek salad|Caesar salad']
+ ['78777','Lighter snack or simple accompaniment; satisfying but less complete.','Açaí bowl|Avocado toast|Pretzel|Focaccia|Caprese salad|Greek salad|Caesar salad'],
+ ['78887','Chewy breakfast staple with sweet and savory toppings, regional styles and broad school-age appeal. Versatility and popularity assessed one band above the simpler snack baseline; flavor, texture and craveability unchanged.','Bagel']
  ],
  parks:[
  ['99999','Destination-scale themed park with immersive lands, varied attractions and entertainment.','Disneyland|Magic Kingdom|Tokyo DisneySea|Universal Islands of Adventure|Universal Epic Universe'],

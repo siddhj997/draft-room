@@ -600,7 +600,7 @@
     {
       "category": "foods",
       "items": 81,
-      "distinctVectors": 5,
+      "distinctVectors": 7,
       "largestTie": {
         "scores": "94,94,94,94,94",
         "count": 28,

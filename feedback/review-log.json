@@ -258,5 +258,273 @@
       99,
       97
     ]
+  },
+  {
+    "category": "foods",
+    "name": "Bagel",
+    "model": "alpha",
+    "scores": [
+      88,
+      94,
+      88,
+      88,
+      88
+    ],
+    "reason": "Rating too low",
+    "count": 1,
+    "reviewedAt": "2026-12-10T02:30:59Z",
+    "reviewedMain": "b65a18aa5bee1d8245ed4b513375bbd9ee685592",
+    "decision": "rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      89,
+      92,
+      96,
+      89,
+      98
+    ],
+    "currentAlpha": [
+      88,
+      94,
+      88,
+      88,
+      88
+    ],
+    "alphaWeighted": 89.2,
+    "newAlphaWeighted": 90.7,
+    "oldValues": [
+      88,
+      94,
+      88,
+      88,
+      88
+    ],
+    "oldRaw": [
+      90,
+      95,
+      90,
+      90,
+      90
+    ],
+    "newRaw": [
+      90,
+      95,
+      95,
+      95,
+      90
+    ],
+    "newValues": [
+      88,
+      94,
+      94,
+      94,
+      88
+    ],
+    "sources": [
+      "https://schoolnutrition.org/wp-content/uploads/2023/01/Food-Preferences-of-School-Age-Children-and-Adolescents-in-an-Ohio-School-Fall-2007.pdf",
+      "https://www.history.com/articles/from-new-york-to-montreal-whats-in-a-bagel"
+    ],
+    "notes": "The original snapshot is historical and distinct; the reported Alpha snapshot matches main. Current Alpha treated Bagel like a simple accompaniment, giving minimum versatility and popularity. A 2007 Ohio school district survey (grades 3–12, 1,418 respondents including 561 high-school students) reported bagels as a favorite for 55.7% overall, above mac and cheese (54.5%), and 78.3% favorite or like some. This is older local evidence, not representative of today's high-school audience. History documents different regional styles, sweet/savory toppings and the characteristic chew. Together they justify a modest one-band increase in versatility and popularity relative to Pretzel and Focaccia (89.20), not a claim of higher flavor/craveability than main dishes. Weighted Alpha 89.20 to 90.70; still below 94.00 for mac and cheese. No other scores altered."
+  },
+  {
+    "category": "foods",
+    "name": "Burrito",
+    "model": "alpha",
+    "scores": [
+      99,
+      99,
+      99,
+      99,
+      99
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-10T02:30:59Z",
+    "reviewedMain": "b65a18aa5bee1d8245ed4b513375bbd9ee685592",
+    "decision": "rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      93,
+      94,
+      99,
+      99,
+      99
+    ],
+    "currentAlpha": [
+      99,
+      99,
+      99,
+      99,
+      99
+    ],
+    "alphaWeighted": 99.0,
+    "newAlphaWeighted": 98.5,
+    "oldValues": [
+      99,
+      99,
+      99,
+      99,
+      99
+    ],
+    "oldRaw": [
+      100,
+      100,
+      100,
+      100,
+      100
+    ],
+    "newRaw": [
+      100,
+      100,
+      100,
+      95,
+      100
+    ],
+    "newValues": [
+      99,
+      99,
+      99,
+      94,
+      99
+    ],
+    "sources": [
+      "https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/DBrief/63_Mexican_Food_Consumption_by_Children_1720.pdf",
+      "https://yougov.com/en-us/ratings/mexican-dishes"
+    ],
+    "notes": "Current Alpha snapshot matches main. USDA ARS 2024 brief (national NHANES 2017–March 2020 youth ages 2–19) reports tacos at 36% of Mexican-food reports versus burritos and quesadillas each at 19%; this is consumption and not a direct liking survey. YouGov Q3 2026 general-population positive opinion for burritos (80%) and quesadillas (77%) supports strong appeal, not youth-specific supremacy. Lower only popularity by one editorial band relative to Tacos, preserving top-tier flavor, texture, versatility and craveability. Weighted Alpha 99.00 to 98.50, still above Steak (97.50) and quesadilla (94.00) because the other criteria remain strong. No claim that tacos are objectively tastier."
+  },
+  {
+    "category": "foods",
+    "name": "Steak",
+    "model": "alpha",
+    "scores": [
+      99,
+      94,
+      99,
+      94,
+      99
+    ],
+    "reason": "Rating too low",
+    "count": 1,
+    "reviewedAt": "2026-12-10T02:30:59Z",
+    "reviewedMain": "b65a18aa5bee1d8245ed4b513375bbd9ee685592",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      99,
+      95,
+      96,
+      94,
+      99
+    ],
+    "currentAlpha": [
+      99,
+      94,
+      99,
+      94,
+      99
+    ],
+    "alphaWeighted": 97.5,
+    "newAlphaWeighted": 97.5,
+    "oldValues": [
+      99,
+      94,
+      99,
+      94,
+      99
+    ],
+    "oldRaw": [
+      100,
+      95,
+      100,
+      95,
+      100
+    ],
+    "newRaw": [
+      100,
+      95,
+      100,
+      95,
+      100
+    ],
+    "newValues": [
+      99,
+      94,
+      99,
+      94,
+      99
+    ],
+    "sources": [
+      "https://www.ncrla.org/wp-content/uploads/2025/08/Restaurant-OffPremises-Report.pdf",
+      "https://www.beefresearch.org/Media/BeefResearch/Docs/4-weeks-ending-1-25-26-002.pdf"
+    ],
+    "notes": "Current Alpha snapshot matches main and already puts steak in the upper band (97.50 weighted) with maximum flavor, versatility and craveability, tied with ribs, ramen and other strong entrees. National Restaurant Association delivery survey reports high interest in steak among Gen Z adults (78% in an improved-packaging scenario), but hamburgers (88%), pasta (88%) and fries (87%) rank higher in that specific scenario. Beef-tracker industry data show strong Gen Z beef consumption but do not isolate steak or high-school preferences. Neither establishes maximum texture or popularity over other competitors. No change; note the data age-group and industry context."
+  },
+  {
+    "category": "foods",
+    "name": "Tacos",
+    "model": "alpha",
+    "scores": [
+      99,
+      99,
+      99,
+      99,
+      99
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-10T02:30:59Z",
+    "reviewedMain": "b65a18aa5bee1d8245ed4b513375bbd9ee685592",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      94,
+      95,
+      93,
+      95,
+      99
+    ],
+    "currentAlpha": [
+      99,
+      99,
+      99,
+      99,
+      99
+    ],
+    "alphaWeighted": 99.0,
+    "newAlphaWeighted": 99.0,
+    "oldValues": [
+      99,
+      99,
+      99,
+      99,
+      99
+    ],
+    "oldRaw": [
+      100,
+      100,
+      100,
+      100,
+      100
+    ],
+    "newRaw": [
+      100,
+      100,
+      100,
+      100,
+      100
+    ],
+    "newValues": [
+      99,
+      99,
+      99,
+      99,
+      99
+    ],
+    "sources": [
+      "https://schoolnutrition.org/wp-content/uploads/2023/01/Food-Preferences-of-School-Age-Children-and-Adolescents-in-an-Ohio-School-Fall-2007.pdf",
+      "https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/DBrief/63_Mexican_Food_Consumption_by_Children_1720.pdf"
+    ],
+    "notes": "Current Alpha snapshot matches main. The 2007 Ohio school survey across grades 3–12 (including 561 high-school respondents) reports tacos favored by 66.6% overall, below pizza (75%) but above hamburgers (60.1%). USDA's national youth consumption brief finds tacos the largest category among Mexican-food reports (36% versus burritos 19%). These are older pooled-age preference/consumption signals, not contemporary teen flavor measurements. Broadly variable fillings, sauces and textures support top-band versatility. No sufficient evidence to lower a particular criterion alone; 99.00 remains tied with Pizza and other anchors rather than an exclusive winner. No rating edit."
   }
 ]
