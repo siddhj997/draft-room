@@ -1,0 +1,229 @@
+/* Layout 2: tactile landing page only.
+   Set html[data-landing-layout="1"] to restore the original v40 layout in both themes. */
+.masthead-meta { display: none; }
+:root[data-landing-layout="2"] {
+  --ledger-border: #1a1a1a;
+  --ledger-parchment: #efece6;
+  --ledger-checked: #c84b31;
+  --voucher-paper: #e6c568;
+  --voucher-ink: #222923;
+}
+:root[data-landing-layout="2"][data-theme="dark"] {
+  --ledger-border: var(--field-border);
+  --ledger-parchment: var(--panel);
+  --ledger-checked: var(--accent);
+  --voucher-paper: var(--gold);
+  --voucher-ink: var(--gold-ink);
+}
+:root[data-landing-layout="2"]:has(#app > .landing-grid) .top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+}
+:root[data-landing-layout="2"]:has(#app > .landing-grid) .top .brand { justify-self: start; }
+:root[data-landing-layout="2"]:has(#app > .landing-grid) .theme-control { justify-self: end; }
+:root[data-landing-layout="2"]:has(#app > .landing-grid) .masthead-meta {
+  display: flex;
+  align-items: center;
+  font: 400 10px/1.2 'Courier New', monospace;
+  letter-spacing: .11em;
+  color: var(--muted);
+  white-space: nowrap;
+  border-inline: 1px solid var(--line);
+}
+.masthead-meta > span { padding: 3px 12px; }
+.masthead-meta > span + span { border-left: 1px solid var(--line); }
+/* A smaller bottom gutter keeps the headline and ledger in one visual rhythm. */
+:root[data-landing-layout="2"] #app > .hero {
+  padding-top: 20px;
+  padding-bottom: 18px;
+  margin-bottom: 21px;
+}
+:root[data-landing-layout="2"] .hero-copy { gap: 10px; }
+/* Physical vouchers: two paper layers, inset printed keyline, perforated edges. */
+:root[data-landing-layout="2"] .hero-vouchers {
+  width: min(100%, 325px);
+  margin: 0 auto;
+  padding: 8px 10px 10px;
+  position: relative;
+  isolation: isolate;
+}
+:root[data-landing-layout="2"] .voucher-back {
+  position: absolute;
+  inset: 12px 16px 20px 4px;
+  transform: rotate(-7deg) translate(-5px, 2px);
+  background: var(--voucher-paper);
+  border: 1px solid var(--voucher-ink);
+  box-shadow: 2px 2px 0 var(--voucher-ink), inset 0 0 0 4px var(--voucher-paper), inset 0 0 0 5px var(--voucher-ink);
+  color: var(--voucher-ink);
+  font: 700 10px/1 'Courier New', monospace;
+  letter-spacing: .08em;
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+}
+:root[data-landing-layout="2"] .hero-vouchers .hero-ticket {
+  width: 100%;
+  max-width: none;
+  position: relative;
+  background: var(--voucher-paper);
+  border: 1px solid var(--voucher-ink);
+  box-shadow: inset 0 0 0 4px var(--voucher-paper), inset 0 0 0 5px var(--voucher-ink);
+  padding: 17px 21px 0;
+  color: var(--voucher-ink);
+  transform: rotate(3deg);
+  /* Holes are transparent, so the rear voucher can actually show through. */
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 3.7px, #000 4.2px) left top / 100% 16px repeat-y, radial-gradient(circle at 100% 50%, transparent 3.7px, #000 4.2px) right top / 100% 16px repeat-y;
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle at 0 50%, transparent 3.7px, #000 4.2px) left top / 100% 16px repeat-y, radial-gradient(circle at 100% 50%, transparent 3.7px, #000 4.2px) right top / 100% 16px repeat-y;
+  mask-composite: intersect;
+}
+:root[data-landing-layout="2"] .hero-vouchers .ticket-top,
+:root[data-landing-layout="2"] .hero-vouchers .ticket-bottom,
+:root[data-landing-layout="2"] .hero-vouchers .ticket-stub { border-color: var(--voucher-ink); }
+:root[data-landing-layout="2"] .hero-vouchers .ticket-price { color: var(--voucher-ink); }
+:root[data-landing-layout="2"] .hero-vouchers .ticket-stub { margin: 12px -16px 5px; padding: 11px 16px; border-top: 1px dashed var(--voucher-ink); }
+/* Ledger fields: native text and number inputs remain the actual form controls. */
+:root[data-landing-layout="2"] .landing-grid input:not([type="checkbox"]):not([type="radio"]),
+:root[data-landing-layout="2"] .landing-grid textarea,
+:root[data-landing-layout="2"] .landing-grid select {
+  background: transparent;
+  border: 1px solid var(--ledger-border);
+  border-radius: 0;
+  color: var(--ink);
+}
+:root[data-landing-layout="2"] .landing-grid input:focus,
+:root[data-landing-layout="2"] .landing-grid select:focus,
+:root[data-landing-layout="2"] .landing-grid textarea:focus {
+  border-color: var(--accent);
+}
+:root[data-landing-layout="2"] #join input[name="code"] {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: .34em;
+  font: 700 19px/1.2 'Courier New', monospace;
+  letter-spacing: .34em;
+}
+:root[data-landing-layout="2"] .ledger-stepper-field { min-width: 0; display: grid; gap: 6px; }
+:root[data-landing-layout="2"] .ledger-stepper {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  min-width: 0;
+  border: 1px solid var(--ledger-border);
+}
+:root[data-landing-layout="2"] #create .ledger-stepper input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  padding: 8px 2px;
+  text-align: center;
+  font: 700 17px/1.1 'Courier New', monospace;
+  background: transparent;
+}
+:root[data-landing-layout="2"] .ledger-stepper input::-webkit-inner-spin-button,
+:root[data-landing-layout="2"] .ledger-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+:root[data-landing-layout="2"] #create .ledger-stepper .ledger-step {
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  font: 700 20px/1 'Courier New', monospace;
+}
+:root[data-landing-layout="2"] #create .ledger-stepper .ledger-step:first-child { border-right: 1px solid var(--ledger-border); }
+:root[data-landing-layout="2"] #create .ledger-stepper .ledger-step:last-child { border-left: 1px solid var(--ledger-border); }
+:root[data-landing-layout="2"] #create .ledger-stepper .ledger-step:hover:not(:disabled) { background: var(--ledger-parchment); color: var(--accent); }
+:root[data-landing-layout="2"] #create .ledger-stepper .ledger-step:disabled { opacity: .35; }
+/* Catalog index and stamp boxes: scope strictly to the create/join landing panels. */
+:root[data-landing-layout="2"] .landing-grid .category-browser {
+  background: transparent;
+  border: 1px solid var(--ledger-border);
+  border-radius: 0;
+  padding: 0;
+}
+:root[data-landing-layout="2"] .landing-grid .category-browser > summary {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  gap: 9px;
+  padding: 13px 14px;
+}
+:root[data-landing-layout="2"] .landing-grid .category-browser > summary::after {
+  content: '→';
+  font: 700 21px/1 'Courier New', monospace;
+  color: var(--accent);
+}
+:root[data-landing-layout="2"] .landing-grid .category-browser[open] > summary::after { content: '↓'; }
+:root[data-landing-layout="2"] .landing-grid .category-browser > summary:hover { background: var(--ledger-parchment); }
+:root[data-landing-layout="2"] .landing-grid .category-browser > summary small { font-family: 'Courier New', monospace; }
+:root[data-landing-layout="2"] .landing-grid .category-browser > summary .sub { font-size: 12px; text-align: right; }
+:root[data-landing-layout="2"] .landing-grid .category-browser > label,
+:root[data-landing-layout="2"] .landing-grid .category-groups,
+:root[data-landing-layout="2"] .landing-grid .category-browser > [data-category-empty] { margin-inline: 12px; }
+:root[data-landing-layout="2"] .landing-grid .category-groups { margin-bottom: 12px; }
+:root[data-landing-layout="2"] .landing-grid .category-choice { border-radius: 0; }
+:root[data-landing-layout="2"] .landing-grid .house-rules { border-color: var(--ledger-border); border-radius: 0; gap: 11px; }
+:root[data-landing-layout="2"] .landing-grid .house-rules > label:has(> input[type="checkbox"]) {
+  display: grid;
+  grid-template-columns: 18px minmax(0,1fr);
+  align-items: start;
+  gap: 9px;
+}
+:root[data-landing-layout="2"] .landing-grid .house-rules > label > span { display: grid; gap: 3px; }
+:root[data-landing-layout="2"] .landing-grid .house-rules small { line-height: 1.45; }
+:root[data-landing-layout="2"] .landing-grid .house-rules input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 1px 0 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1px solid var(--ledger-border);
+  border-radius: 0;
+  cursor: pointer;
+}
+:root[data-landing-layout="2"] .landing-grid .house-rules input[type="checkbox"]:checked { background: var(--ledger-checked); border-color: var(--ledger-checked); }
+:root[data-landing-layout="2"] .landing-grid .house-rules input[type="checkbox"]:checked::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid var(--bg);
+  border-bottom: 2px solid var(--bg);
+  transform: translateY(-1px) rotate(-45deg);
+}
+:root[data-landing-layout="2"] .landing-grid .house-rules input[type="checkbox"]:disabled { opacity: .38; cursor: not-allowed; }
+:root[data-landing-layout="2"] #join .house-rules-card {
+  display: grid;
+  gap: 11px;
+  background: var(--ledger-parchment);
+  border: 1px solid var(--ledger-border);
+  padding: 17px 18px;
+  margin-top: 8px;
+}
+:root[data-landing-layout="2"] .house-card-kicker {
+  font: 700 10px/1.3 'Courier New', monospace;
+  letter-spacing: .12em;
+  color: var(--accent);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+:root[data-landing-layout="2"] .house-rules-card h3 { font-family: Georgia, 'Times New Roman', serif; font-weight: normal; font-size: 23px; }
+/* Preserve compact mobile layout and keep all original fields within the viewport. */
+@media(max-width: 700px) {
+  :root[data-landing-layout="2"]:has(#app > .landing-grid) .top { grid-template-columns: 1fr auto; gap: 8px; }
+  :root[data-landing-layout="2"]:has(#app > .landing-grid) .masthead-meta { grid-column: 1/-1; grid-row: 2; justify-self: center; }
+  :root[data-landing-layout="2"] .hero-vouchers { display: none; }
+  :root[data-landing-layout="2"] #app > .hero { padding-top: 16px; padding-bottom: 15px; }
+}
+@media(max-width: 390px) {
+  :root[data-landing-layout="2"] .ledger-stepper { grid-template-columns: 33px minmax(0, 1fr) 33px; }
+  :root[data-landing-layout="2"] .landing-grid .category-browser > summary { padding: 12px 9px; gap: 6px; }
+  .masthead-meta > span { padding-inline: 7px; }
+}
