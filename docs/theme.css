@@ -1,0 +1,172 @@
+/* Player-local light/dark switch. The catalogue layout and its light palette are unchanged. */
+.theme-control {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel);
+}
+.theme-control[hidden] { display: none; }
+.theme-control button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 11px;
+  min-height: 32px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.theme-control button[aria-pressed="true"] {
+  background: #e8eee3;
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 700;
+}
+.theme-control button:hover:not(:disabled) {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.theme-control svg { width: 15px; height: 15px; flex: none; }
+@media (max-width: 420px) {
+  .theme-control button { min-height: 36px; padding: 5px 7px; gap: 4px; font-size: 12px; }
+  .theme-control svg { width: 13px; height: 13px; }
+  .top .brand { font-size: 22px; }
+}
+@media (max-width: 340px) {
+  .theme-control button { padding: 5px 6px; }
+  .theme-control svg { display: none; }
+}
+
+/* Warm charcoal, cream ink, copper accents and a printed gold ticket. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1b201d;
+  --panel: #252a26;
+  --line: #555b51;
+  --text: #eee9df;
+  --ink: #eee9df;
+  --muted: #b4b7ab;
+  --accent: #ed956b;
+  --mint: #a8c6ad;
+  --gold: #d9b56a;
+  --blue: #b6c8cd;
+  --paper: var(--panel);
+  --soft: #303b33;
+  --field-border: #656c61;
+  --dark-on-accent: #1b201d;
+  --gold-ink: #272820;
+  --gold-muted: #514225;
+}
+[data-theme="dark"] .brand-mark { color: var(--bg) !important; }
+[data-theme="dark"] .theme-control button[aria-pressed="true"] { background: var(--soft); }
+[data-theme="dark"] .hero-ticket,
+[data-theme="dark"] .winner {
+  --ink: var(--gold-ink);
+  --text: var(--gold-ink);
+  --muted: var(--gold-muted);
+  background: var(--gold);
+  color: var(--gold-ink);
+  border-color: var(--gold-ink);
+  box-shadow: 4px 4px 0 #111512;
+}
+[data-theme="dark"] .ticket-top,
+[data-theme="dark"] .ticket-bottom,
+[data-theme="dark"] .ticket-stub { border-color: var(--gold-ink); }
+[data-theme="dark"] .winner h1,
+[data-theme="dark"] .winner h2,
+[data-theme="dark"] .winner h3 { color: var(--gold-ink); }
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea { border-color: var(--field-border); }
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder { color: var(--muted); opacity: 1; }
+[data-theme="dark"] input[type="checkbox"],
+[data-theme="dark"] input[type="radio"] { accent-color: var(--accent); }
+[data-theme="dark"] button:not(.theme-control button) { background: var(--accent); border-color: var(--accent); color: var(--dark-on-accent); }
+[data-theme="dark"] #raise,
+[data-theme="dark"] #start,
+[data-theme="dark"] #next,
+[data-theme="dark"] #reveal-next,
+[data-theme="dark"] #create button,
+[data-theme="dark"] .play-again-wrap button { background: var(--accent); border-color: var(--accent); color: var(--dark-on-accent); }
+[data-theme="dark"] button:not(.theme-control button):hover:not(:disabled),
+[data-theme="dark"] #raise:hover:not(:disabled),
+[data-theme="dark"] #start:hover:not(:disabled),
+[data-theme="dark"] #next:hover:not(:disabled),
+[data-theme="dark"] #reveal-next:hover:not(:disabled),
+[data-theme="dark"] #create button:hover:not(:disabled) { background: #f1aa85; border-color: #f1aa85; color: var(--dark-on-accent); }
+[data-theme="dark"] .secondary,
+[data-theme="dark"] .ghost,
+[data-theme="dark"] .category-choice,
+[data-theme="dark"] .chat-toggle,
+[data-theme="dark"] #join button,
+[data-theme="dark"] #custombid {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border-color: var(--field-border) !important;
+}
+[data-theme="dark"] .secondary:hover:not(:disabled),
+[data-theme="dark"] .ghost:hover:not(:disabled),
+[data-theme="dark"] .category-choice:hover:not(:disabled),
+[data-theme="dark"] .chat-toggle:hover:not(:disabled),
+[data-theme="dark"] #join button:hover:not(:disabled),
+[data-theme="dark"] #custombid:hover:not(:disabled) { background: var(--soft) !important; }
+[data-theme="dark"] .chat-hide { background: transparent !important; border: 0 !important; color: var(--muted) !important; }
+[data-theme="dark"] .error,
+[data-theme="dark"] .danger { color: #ffad99; }
+
+[data-theme="dark"] .auction { border-color: var(--line); }
+[data-theme="dark"] .lot .item-image,
+[data-theme="dark"] .battle-portrait>div,
+[data-theme="dark"] .art-card,
+[data-theme="dark"] .art-card[class*="art-music"],
+[data-theme="dark"] .art-marvel,
+[data-theme="dark"] .art-card.compact,
+[data-theme="dark"] .mystery-lot .mystery-art,
+[data-theme="dark"] .clue-card { background: var(--soft); border-color: var(--line); }
+[data-theme="dark"] .art-symbol,
+[data-theme="dark"] .slot.empty { color: var(--muted); }
+[data-theme="dark"] .chip.leading,
+[data-theme="dark"] .banner { background: var(--soft); color: var(--mint); border-color: #62776a; }
+[data-theme="dark"] .roster-card:not(.own-roster) { border-top-color: var(--line); }
+[data-theme="dark"] .match,
+[data-theme="dark"] .award { border-color: var(--line); }
+[data-theme="dark"] .progress i,
+[data-theme="dark"] .reveal-progress,
+[data-theme="dark"] .bartrack { background: var(--line); }
+[data-theme="dark"] .progress i.done,
+[data-theme="dark"] .progress i.current { background: var(--accent); }
+
+[data-theme="dark"] .battle-event,
+[data-theme="dark"] .finale-reveal .battle-event { background: var(--panel) !important; }
+[data-theme="dark"] .battle-event.event-showdown { background: var(--soft) !important; }
+[data-theme="dark"] .elimination-callout { background: var(--soft); border-color: var(--line); }
+[data-theme="dark"] .elimination-callout b { color: var(--ink); }
+[data-theme="dark"] .power-scene { border-left-color: var(--mint); }
+[data-theme="dark"] .map-arena { background: var(--bg); }
+[data-theme="dark"] .map-team { background: var(--soft); }
+[data-theme="dark"] .map-encounter { background: var(--panel); border-color: var(--line); }
+[data-theme="dark"] .map-fighter { border-color: var(--line); }
+[data-theme="dark"] .map-count { color: var(--accent); }
+[data-theme="dark"] .map-dot { color: var(--mint); background: var(--panel); }
+[data-theme="dark"] .map-out .map-dot { color: #f0aaa1; }
+[data-theme="dark"] .map-out { opacity: 1; color: var(--muted); border-color: var(--line); }
+[data-theme="dark"] .map-out .map-avatar { opacity: .65; }
+
+[data-theme="dark"] .rematch-section>summary,
+[data-theme="dark"] .rating-feedback-callout { background: var(--soft); border-color: #62776a; }
+[data-theme="dark"] .rating-feedback-callout .result-section { background: var(--panel); border-color: #62776a; }
+[data-theme="dark"] .rating-feedback-callout .result-section>summary b { color: var(--mint); }
+[data-theme="dark"] .category-browser,
+[data-theme="dark"] .formation-settings,
+[data-theme="dark"] .chat-panel { background: var(--panel); }
