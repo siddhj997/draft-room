@@ -59,7 +59,7 @@ function combo(kit){
 function build(r,p,i){
  const kit=p.roster.map((o,slot)=>{const row=r.deck[o.index],profile=P[row[0]];if(!profile)throw Error('Missing power: '+row[0]);return {name:row[0],...profile,formation:r.formations?.[i]?.indexOf(slot)??-1,rating:avg(row.slice(2,7))};});
  const roles=[...new Set(kit.map(x=>x.role))],combos=combo(kit);
- return {i,name:p.name,kit,roles,combos,tactic:r.tactics?.[i]??0,tacticStages:r.settings?.enhanced?r.tacticHistory?.map(x=>x[i]):null,enhanced:!!r.settings?.enhanced,base:round(avg(kit.map(x=>x.rating))),balance:round(roles.length/Math.min(5,kit.length)*100)};
+ return {i,name:p.name,kit,roles,combos,tactic:r.tactics?.[i]??0,tacticStages:(r.settings?.enhanced||r.settings?.immersive)?r.tacticHistory?.map(x=>x[i]):null,enhanced:!!(r.settings?.enhanced||r.settings?.immersive),immersive:!!r.settings?.immersive,orders:r.orderHistory?.map(x=>x[i])||[],order:r.orders?.[i]??0,base:round(avg(kit.map(x=>x.rating))),balance:round(roles.length/Math.min(5,kit.length)*100)};
 }
 function seedRandom(seed){let z=parseInt(seed.slice(0,8),16)>>>0;return ()=>{z=(Math.imul(z,1664525)+1013904223)>>>0;return z/4294967296;};}
 function edges(a,b){
@@ -116,14 +116,14 @@ const scenarios=[
 ];
 function match(a,b,arena,scenario=null){
  const tactics=['Balanced','Press the advantage','Guard & conserve','Coordinate & counter'];
- const sides=[a,b],allEdges=[edges(a,b),edges(b,a)],used=[new Set(),new Set()],fatigue=[0,0],details=[],totals=[0,0];
+ const sides=[a,b],immersive=!!a.immersive,allEdges=[edges(a,b),edges(b,a)],used=[new Set(),new Set()],fatigue=immersive?[a.carry||0,b.carry||0]:[0,0],details=[],totals=[0,0],momentum=[0,0],memory=[{},{}],lastMain=[null,null],wear=[{},{}];
  for(let j=0;j<phases.length;j++){
   const phase=scenario?{...phases[j],name:['I · Opening objective','II · Turning point','III · Deciding objective'][j],goal:scenario.goals[j],w:scenario.weights[j]}:phases[j],power=[],breakdown=[];
   for(let side=0;side<2;side++){
    const t=sides[side],e=allEdges[side];
-   const rank=t.kit.map(x=>({x,value:phase.w[x.role]*6+(arena.edges[x.element]||0)*.6+(e.find(z=>z.a===x.name)?.value||0)*.65+(x.rating-90)*.15-(used[side].has(x.name)?2.3:0)+(x.formation===0&&j===0||x.formation===1&&j===1||x.formation===2&&j===2?1.2:0)})).sort((x,y)=>y.value-x.value||x.x.name.localeCompare(y.x.name));
+   const rank=t.kit.map(x=>({x,value:phase.w[x.role]*6+(arena.edges[x.element]||0)*.6+(e.find(z=>z.a===x.name)?.value||0)*.65+(x.rating-90)*.15-(used[side].has(x.name)?2.3:0)-(immersive?(wear[side][x.name]||0)*.6+(memory[1-side][x.element]||0)*.22:0)+(x.formation===0&&j===0||x.formation===1&&j===1||x.formation===2&&j===2?1.2:0)})).sort((x,y)=>y.value-x.value||x.x.name.localeCompare(y.x.name));
    const main=rank[0].x,assist=rank.find(v=>v.x.name!==main.name)?.x;
-   const counter=e.find(z=>z.a===main.name)||e[0],synergy=t.combos.find(z=>z.powers.includes(main.name))||null;
+   const counter=e.find(z=>z.a===main.name)||(!immersive?e[0]:null),synergy=t.combos.find(z=>z.powers.includes(main.name)&&(!immersive||z.powers.includes(assist?.name)))||null;
    const tactic=t.tacticStages?.[j]??t.tactic,signature=t.enhanced&&synergy&&assist&&synergy.powers.includes(assist.name);
    const base=t.base,role=avg(t.kit.map(x=>phase.w[x.role]))*5,coverage=t.balance*.025,terrain=avg(t.kit.map(x=>arena.edges[x.element]||0))*.9,
     advantage=(counter?.value||0)*.7,cooperation=(synergy?.value||0)*(.55+(signature?.12:0)),drain=fatigue[side];
@@ -132,19 +132,33 @@ function match(a,b,arena,scenario=null){
    const timing=tactic===1?[1,.85,.35][j]:tactic===2?[.35,.85,1][j]:tactic===3?[.55,1,.75][j]:0;
    const formationBonus=(main.formation===0&&j===0||assist?.formation===1&&j===1||main.formation===2&&j===2)?0.35:0;
    const tactical=formationBonus+(tactic?timing*(suitable*2-.45)+(tactic===3&&synergy?.value ? .35 : 0):0);
-   const value=base+role+coverage+terrain+advantage+cooperation-drain+tactical;
-   power.push({main,assist,counter,synergy,value});breakdown.push({base,role:round(role),coverage:round(coverage),terrain:round(terrain),counter:round(advantage),synergy:round(cooperation),fatigue:round(drain),tactic:round(tactical),total:round(value)});
+   const order=t.orders?.[j]??t.order??0,cap=t.kit.find(x=>x.formation===0),leadership=immersive&&cap?.role==='utility'?.25:0;
+   const adaptive=immersive?Math.min(.55,(memory[1-side][main.element]||0)*.18):0;
+   const conditional=immersive?(order===1&&fatigue[side]>.7&&main.role==='defense'?.45:order===2&&fatigue[side]>.7&&(main.role==='utility'||main.role==='defense')?.45:order===3&&(counter?.value||0)>0?.35:0):0;
+   const continuity=immersive?momentum[side]*.18-adaptive-(wear[side][main.name]||0)*.18+leadership+conditional:0;
+   const value=base+role+coverage+terrain+advantage+cooperation-drain+tactical+continuity;
+   power.push({main,assist,counter,synergy,value,order,cap,adaptive,conditional,continuity,leadership});breakdown.push({base,role:round(role),coverage:round(coverage),terrain:round(terrain),counter:round(advantage),synergy:round(cooperation),fatigue:round(drain),tactic:round(tactical),...(immersive?{continuity:round(continuity)}:{}),total:round(value)});
    used[side].add(main.name);totals[side]+=value*(j===2?1.25:1);
   }
   const lead=power[0].value===power[1].value?-1:power[0].value>power[1].value?0:1,other=1-lead;
   const previous=details.length?sides.findIndex(t=>t.i===details.at(-1).lead):-1;
-  details.push({title:phase.name,goal:phase.goal,text:[...sceneText(j,arena,sides,power,lead,previous).map((t,k)=>scenario?(k===0?scenario.incidents[j]:t.replace(/(?:the )?(?:final )?beacon/gi,scenario.objective)):t),...(sides.some(t=>t.tacticStages?.[j]??t.tactic)?sides.map((t,k)=>t.name+' uses '+tactics[t.tacticStages?.[j]??t.tactic??0]+': '+(breakdown[k].tactic>=0?'+':'')+breakdown[k].tactic+' phase points from kit suitability.'):[])],powers:power.flatMap(p=>[p.main.name,...(p.assist?[p.assist.name]:[])]),breakdown,lead:lead<0?null:sides[lead].i});
+  details.push({title:phase.name,goal:phase.goal,text:[...sceneText(j,arena,sides,power,lead,previous).map((t,k)=>scenario?(k===0?scenario.incidents[j]:t.replace(/(?:the )?(?:final )?beacon/gi,scenario.objective)):t),...(sides.some(t=>t.tacticStages?.[j]??t.tactic)?sides.map((t,k)=>t.name+' uses '+tactics[t.tacticStages?.[j]??t.tactic??0]+': '+(breakdown[k].tactic>=0?'+':'')+breakdown[k].tactic+' phase points from kit suitability.'):[])],...(immersive?{immersive:power.map((p,k)=>({main:p.main.name,prior:lastMain[k],fatigue:round(fatigue[k]),momentum:momentum[k],wear:wear[k][p.main.name]||0,adaptation:round(p.adaptive),order:p.order,conditional:round(p.conditional),captain:p.cap?.name||null,leadership:round(p.leadership),combination:p.synergy?.text||''}))}:{}),powers:power.flatMap(p=>[p.main.name,...(p.assist?[p.assist.name]:[])]),breakdown,lead:lead<0?null:sides[lead].i});
+  if(immersive){
+   const d=details.at(-1);
+   for(let k=0;k<2;k++){
+    const p=power[k],prior=lastMain[k],recover=p.order===2&&fatigue[k]>.7;
+    d.text.push(sides[k].name+' uses '+p.main.name+(prior?' after earlier relying on '+prior:' in the opening')+'. '+(p.adaptive>0?'The rival has seen this element before and adjusts its defense. ':'')+(p.cap&&p.leadership?'The utility-focused lead '+p.cap.name+' improves coordination. ':'')+(p.conditional?'The conditional order activates. ':'')+(p.synergy?p.synergy.text+' ':'')+'Accumulated fatigue: '+round(fatigue[k])+'; continuity adjustment: '+round(p.continuity)+' points.');
+    lastMain[k]=p.main.name;wear[k][p.main.name]=(wear[k][p.main.name]||0)+1;memory[k][p.main.element]=(memory[k][p.main.element]||0)+1;
+    if(lead>=0)momentum[k]=Math.max(-2,Math.min(2,momentum[k]+(lead===k?1:-1)));
+    if(recover)fatigue[k]=Math.max(0,fatigue[k]-.35);
+   }
+  }
   for(let k=0;k<2;k++){const recover=sides[k].kit.some(x=>x.name==='Regeneration'||x.name==='Healing'||x.name==='Energy absorption');fatigue[k]+=Math.max(.3,(lead===k?.8:1.35)-(recover?.55:0));}
  }
  // No random winner: decisive objective is weighted, followed by unrounded score and raw balanced rating.
  const winner=totals[0]===totals[1]?(a.base===b.base?(a.kit.map(x=>x.name).sort().join('|').localeCompare(b.kit.map(x=>x.name).sort().join('|'))<=0?a.i:b.i):a.base>b.base?a.i:b.i):totals[0]>totals[1]?a.i:b.i;
  const wi=winner===a.i?0:1,li=1-wi,w=sides[wi],lose=sides[li],delta=Math.abs(totals[0]-totals[1])/3.25;
- const axes=['base','role','coverage','terrain','counter','synergy','fatigue','tactic'],labels={base:'individual power quality',role:'phase suitability',coverage:'role diversity',terrain:'arena fit',counter:'direct ability counters',synergy:'power combinations',fatigue:'remaining endurance',tactic:'chosen tactical approach'};
+ const axes=['base','role','coverage','terrain','counter','synergy','fatigue','tactic',...(immersive?['continuity']:[])],labels={base:'individual power quality',role:'phase suitability',coverage:'role diversity',terrain:'arena fit',counter:'direct ability counters',synergy:'power combinations',fatigue:'remaining endurance',tactic:'chosen tactical approach',continuity:'momentum, adaptation and earlier exertion'};
  const why=axes.map(k=>({k,d:sum(details.map((d,j)=>((d.breakdown[wi][k]||0)-(d.breakdown[li][k]||0))*(k==='fatigue'?-1:1)*(j===2?1.25:1)))/3.25})).sort((x,y)=>y.d-x.d).filter(x=>x.d>0);
  const key=why.slice(0,3).map(x=>labels[x.k]+' (+'+round(x.d)+')').join(', ');
  const conclusion=w.name+' completes '+(scenario?scenario.objective:'the beacon objective')+' and advances. '+(totals[0]===totals[1]?'The builds finished on equal points. The published tie-break uses base quality, then the sorted power names.':'The margin is '+round(delta)+' modeled points. '+(key?'The biggest advantages were '+key+'.':''))+' '+(allEdges[wi][0]?allEdges[wi][0].a+' was especially useful against '+allEdges[wi][0].b+'. ':'')+(w.combos[0]?w.combos[0].text:'')+(lose.combos[0]?' '+lose.name+' remained dangerous through '+lose.combos[0].powers.join(' + ')+', but the combined matchup did not overcome the winner’s advantages.':'');
@@ -153,12 +167,12 @@ function match(a,b,arena,scenario=null){
 function run(r){
  const rng=seedRandom(r.commitment),builds=r.players.map((p,i)=>build(r,p,i)),seed=builds.slice().sort((a,b)=>(b.base+b.balance*.025+(b.combos[0]?.value||0)*.55)-(a.base+a.balance*.025+(a.combos[0]?.value||0)*.55)||a.i-b.i).map(x=>x.i);
  let active=seed.slice(),size=2**Math.ceil(Math.log2(active.length)),roundNumber=0;
- const matches=[],stages=[],out=[],venue=arenas.slice();
+ const matches=[],stages=[],out=[],venue=arenas.slice(),carry=builds.map(()=>0);
  while(active.length>1){
   const byes=active.slice(0,Math.max(0,size-active.length)),pair=active.slice(byes.length),next=byes.slice(),stage={name:active.length===2?'Championship':'Round '+(++roundNumber),matches:[],byes};
   while(pair.length){const a=pair.shift(),b=pair.pop();if(b===undefined){next.push(a);break;}
-   if(!venue.length)venue.push(...arenas);const arena=venue.splice(Math.floor(rng()*venue.length),1)[0],scenario=r.settings?.alternateScenarios?scenarios[(parseInt(r.commitment.slice(8,16),16)+matches.length)%scenarios.length]:null,m=match(builds[a],builds[b],scenario?{...arena,desc:arena.desc.replace(/(?:the )?(?:final )?beacon/gi,scenario.objective)}:arena,scenario);
-   stage.matches.push(matches.length);matches.push(m);next.push(m.winner);out.push(m.winner===a?b:a);
+   if(!venue.length)venue.push(...arenas);const arena=venue.splice(Math.floor(rng()*venue.length),1)[0],scenario=r.settings?.alternateScenarios?scenarios[(parseInt(r.commitment.slice(8,16),16)+matches.length)%scenarios.length]:null,m=match({...builds[a],carry:carry[a]},{...builds[b],carry:carry[b]},scenario?{...arena,desc:arena.desc.replace(/(?:the )?(?:final )?beacon/gi,scenario.objective)}:arena,scenario);
+   if(r.settings?.immersive)carry[m.winner]=Math.min(2,carry[m.winner]+.65);stage.matches.push(matches.length);matches.push(m);next.push(m.winner);out.push(m.winner===a?b:a);
   }
   stages.push(stage);active=next.sort((a,b)=>seed.indexOf(a)-seed.indexOf(b));size/=2;
  }

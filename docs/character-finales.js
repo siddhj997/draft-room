@@ -99,21 +99,30 @@ function matchup(id,a,b){
  return {winner,scores:scores.map(round),details,why};
 }
 function run(r){
- const id=r.categoryId,teams=r.players.map((p,i)=>({i,name:p.name,fighters:p.roster.map(o=>fighter(id,r.deck[o.index],o.price)).sort((a,b)=>b.base-a.base||a.name.localeCompare(b.name))}));
+ const immersive=!!r.settings?.immersive,id=r.categoryId,teams=r.players.map((p,i)=>({i,name:p.name,fighters:p.roster.map((o,slot)=>({...fighter(id,r.deck[o.index],o.price),...(immersive?{formation:r.formations?.[i]?.indexOf(slot)??-1}:{})})).sort((a,b)=>b.base-a.base||a.name.localeCompare(b.name))}));
  const seed=teams.map(t=>({i:t.i,power:avg(t.fighters.map(f=>f.base))+.35*t.fighters[0].base})).sort((a,b)=>b.power-a.power||a.i-b.i).map(x=>x.i);
  const matches=[],stages=[],eliminated=[];let active=seed.slice(),size=2**Math.ceil(Math.log2(active.length)),stageNumber=0;
- const impact=new Map();
+ const impact=new Map(),carry=new Map();
  function duel(a,b){
-  const line=[teams[a],teams[b]].map(t=>t.fighters.map(f=>({...f,fatigue:0}))),events=[],indices=[0,0],points=[0,0];
+  const line=[teams[a],teams[b]].map(t=>t.fighters.map(f=>({...f,fatigue:immersive?carry.get(f.name)||0:0}))),events=[],indices=[0,0],points=[0,0],momentum=[0,0],seen=[{},{}];
+  const terrain=['Open arena','Obstructed arena','Narrow approach'][(parseInt(r.commitment.slice(8,16),16)+matches.length)%3];
+  const key=f=>id==='pokemon'?f.typing[0]:f.style;
   while(indices[0]<line[0].length&&indices[1]<line[1].length){
-   const f=line[0][indices[0]],g=line[1][indices[1]],m=matchup(id,f,g),win=m.winner,loss=1-win,w=win?g:f,l=win?f:g;
+   const f=line[0][indices[0]],g=line[1][indices[1]],pair=[f,g],sides=[a,b];
+   const adjustments=pair.map((x,k)=>{if(!immersive)return {value:0};const o=r.orders?.[sides[k]]??0,cap=line[k].slice(indices[k]).find(y=>y.formation===0),style=key(x);
+    const advantage=terrain==='Open arena'&&['Flying','energy','cosmic'].includes(style)||terrain==='Obstructed arena'&&['Ghost','spatial','tactics'].includes(style)||terrain==='Narrow approach'&&['Rock','control','melee'].includes(style)?1.5:0;
+    const leadership=cap&&(cap.style==='tactics'||cap.style==='control')?1:0,adaptation=Math.min(2,(seen[k][style]||0)*.65);
+    const conditional=o===1&&x.base>=Math.max(...line[k].slice(indices[k]).map(y=>y.base))?.8:o===2&&x.fatigue>4?1:o===3&&line[1-k].length-indices[1-k]===1?.8:0;
+    const tactic=r.tactics?.[sides[k]]??0,styleMatch=tactic===1?['energy','melee','Fire','Fighting'].includes(style):tactic===2?['control','Rock','Steel'].includes(style):tactic===3?['tactics','spatial','Psychic','Ghost'].includes(style):false;const tactical=styleMatch?.75:0;const value=advantage+leadership+momentum[k]*.55-adaptation+conditional+tactical;
+    return {value,terrain:advantage,captain:cap?.name||null,leadership,adaptation,conditional,tactical,momentum:momentum[k],order:o,prior:x.fatigue};});
+   const m=matchup(id,{...f,fatigue:f.fatigue-adjustments[0].value},{...g,fatigue:g.fatigue-adjustments[1].value}),win=m.winner,loss=1-win,w=win?g:f,l=win?f:g;
    const opening=id==='pokemon'?f.name+' and '+g.name+' circle the arena, testing their native type coverage.':f.name+' opens with '+f.kit+'. '+g.name+' answers with '+g.kit+'.';
-   const text=opening+' '+m.why+(w.fatigue?' '+w.name+' carried '+round(w.fatigue)+' fatigue into this encounter.':'');
-   events.push({winner:w.name,loser:l.name,side:win===0?a:b,score:m.scores,details:m.details,text,matchup:[f.name,g.name]});
+   const text=opening+' '+m.why+(w.fatigue?' '+w.name+' carried '+round(w.fatigue)+' fatigue into this encounter.':'')+(immersive?' '+terrain+': '+pair.map((x,k)=>x.name+' has '+round(adjustments[k].value)+' net situational points (terrain, tactical adaptation, coordination and momentum)').join('; ')+'.'+(line[loss].length-indices[loss]===1?' '+l.name+' makes the team’s last stand without an artificial boost.':''):'');
+   events.push({winner:w.name,loser:l.name,side:win===0?a:b,score:m.scores,details:m.details,text,matchup:[f.name,g.name],...(immersive?{immersive:{terrain,adjustments}}:{})});
    impact.set(w.name,(impact.get(w.name)||0)+1+l.base/100);
    // Tier mismatches should not wear a cosmic fighter down as much as a close contest.
    const drain=Math.max(2,Math.min(id==='pokemon'?20:14,(id==='pokemon'?18:12)-Math.abs(m.scores[0]-m.scores[1])*.12));
-   w.fatigue+=drain;indices[loss]++;points[win]++;
+   w.fatigue+=drain;if(immersive){for(let k=0;k<2;k++){seen[k][key(pair[k])]=(seen[k][key(pair[k])]||0)+1;momentum[k]=Math.max(-2,Math.min(2,momentum[k]+(k===win?1:-1)));}carry.set(w.name,Math.min(10,w.fatigue*.3));carry.set(l.name,0);}indices[loss]++;points[win]++;
   }
   const winner=indices[0]===line[0].length?b:a,remaining=line[winner===a?0:1].slice(indices[winner===a?0:1]).map(x=>x.name);
   return {a,b,winner,score:points,events,remaining,recap:teams[winner].name+' advances with '+remaining.join(', ')+ ' still in contention. '+events.at(-1).text};

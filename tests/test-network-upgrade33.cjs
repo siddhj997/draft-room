@@ -49,5 +49,10 @@ const delay=()=>new Promise(r=>setTimeout(r,10));
  let v=await G.api('state',ga);while(v.phase==='tactics'){await H.api('action',{...ha,action:'tactic',round:v.round,amount:1,stage:v.tactics.stage});await delay();await G.api('action',{...ga,action:'tactic',round:v.round,amount:2,stage:v.tactics.stage});await delay();v=await G.api('state',ga);}
  while(v.reveal){v=await G.api('action',{...ga,action:'reveal'});}
  assert.deepEqual(copy(v.formations[1]),[1,0,-1]);
+ await G.api('action',{...ga,action:'rematch',category:'marvel',enhanced:false,immersive:true,cinematic:false});await delay();await G.api('action',{...ga,action:'start'});v=await complete();assert(v.settings.immersive);
+ while(v.phase==='tactics'){const stage=v.tactics.stage;await H.api('action',{...ha,action:'tactic',round:v.round,amount:1,stage,order:2,...(stage===0?{formation:[1,0,-1]}:{})});await delay();await G.api('action',{...ga,action:'tactic',round:v.round,amount:2,stage,order:3,...(stage===0?{formation:[0,1,-1]}:{})});await delay();v=await G.api('state',ga);}
+ while(v.reveal)v=await G.api('action',{...ga,action:'reveal'});
+ assert.deepEqual(copy(v.formations[1]),[1,0,-1]);assert(v.orderHistory.every(a=>a[0]===3&&a[1]===2));assert.equal(v.objectives.length,2);
+
  G.close();H.close();console.log('PASS: two independent browser clients, room-only chat transport, flood limit, consensual host transfer, re-sealed deck, preserved player seats, former host bidding as guest');
 })().catch(e=>{console.error(e);process.exitCode=1});

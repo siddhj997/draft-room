@@ -145,3 +145,12 @@
 .map-dot{position:absolute;top:3px;right:4px;background:var(--paper,#fff);border-radius:50%;width:14px;height:14px;display:grid;place-items:center}
 .map-out{opacity:.62}.map-out>span:last-child{text-decoration:line-through}
 @media(max-width:520px){.map-arena{padding:6px}.map-teams{grid-template-columns:repeat(2,minmax(0,1fr))}.map-fighters{grid-template-columns:repeat(auto-fit,minmax(min(60px,100%),1fr))}.map-avatar{width:36px;height:36px}}
+
+/* v40: compact, optional finale detail; no changes to standings or auction layout. */
+.personal-objective{border:1px solid var(--line);padding:10px 12px;border-left:3px solid var(--accent);display:grid;gap:4px}
+.personal-objective small{font-weight:650;letter-spacing:.055em}
+.personal-objective p,.encounter-context p{margin:.4rem 0}
+.finale-timeline{border-top:1px solid var(--line);padding:10px 0}
+.finale-timeline ol{margin:8px 0 0;padding-left:24px;max-height:240px;overflow:auto}
+.finale-timeline li{padding:5px 0;border-bottom:1px solid var(--line)}
+.encounter-context{font-size:.89rem}

@@ -132,6 +132,7 @@ const affinity=(a,b)=>{
 const rivalryPairs=[['Professor X','Magneto'],['Professor X','Cassandra Nova'],['Iron Man','Ultron'],['Thor','Loki'],['Thanos','Drax'],['Doctor Strange','Scarlet Witch'],['Spider-Man','Green Goblin'],['Spider-Man','Doctor Octopus'],['Venom','Carnage'],['Wolverine','Deadpool'],['Captain America','Red Skull'],['Magneto','Apocalypse'],['Black Panther','Killmonger'],['Scarlet Witch','Agatha Harkness']];
 const rival=(a,b)=>rivalryPairs.some(([x,y])=>(a.name.includes(x)&&b.name.includes(y))||(a.name.includes(y)&&b.name.includes(x)));
 function run(r){
+ const immersive=!!r.settings?.immersive,cinematic=!!r.settings?.cinematic;
  let seed=parseInt(r.commitment.slice(0,8),16)>>>0;
  const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const teams=r.players.map((p,side)=>p.roster.map((o,slot)=>{
@@ -139,13 +140,13 @@ function run(r){
   if(!profile||!move)throw Error('Missing screen-character story profile: '+name);
   const [power,versatility,durability,strategy,teamwork]=row.slice(2);
   const rating=power*.34+versatility*.22+durability*.20+strategy*.14+teamwork*.10;
-  return {name,side,formation:r.formations?.[side]?.indexOf(slot)??-1,tier:profile.tier,kind:profile.kind,power,versatility,durability,strategy,teamwork,rating,base:window.DraftMarvelPower(row),move,price:o.price,active:true,stamina:1,uses:0,elims:0,assists:0,impact:0};
+  return {name,side,formation:r.formations?.[side]?.indexOf(slot)??-1,tier:profile.tier,kind:profile.kind,power,versatility,durability,strategy,teamwork,rating,base:window.DraftMarvelPower(row),move,price:o.price,active:true,stamina:1,uses:0,elims:0,assists:0,impact:0,history:[],adapted:{},guardWear:0};
  }));
  const people=teams.flat(),initial=people.length,live=()=>people.filter(x=>x.active),liveSides=()=>teams.map((t,i)=>t.some(x=>x.active)?i:-1).filter(x=>x>=0);
  const teamName=x=>r.players[x.side].name,events=[],out=[],rescueCount=teams.map(()=>0);let allianceCount=0,scene=0,lastPact=-99,previousActor=null;
  let inEncounter=false;
  const cutoff=Math.max(1,Math.floor(r.deck.length/3));
- const tactic=x=>(r.settings?.enhanced?r.tacticHistory?.[(scene-(inEncounter?1:0))<cutoff?0:1]?.[x.side]:null)??r.tactics?.[x.side]??0;
+ const tactic=x=>((r.settings?.enhanced||immersive)?r.tacticHistory?.[(scene-(inEncounter?1:0))<cutoff?0:1]?.[x.side]:null)??r.tactics?.[x.side]??0;
  const namedPairs=[
   ['Doctor Strange','Wong','Intersecting portals redirect the attack around the defense.'],
   ['Thor','Iron Man','Thor charges the armored fighter’s energy systems for a combined strike.'],
@@ -157,9 +158,25 @@ function run(r){
   ['Spider-Man','Doctor Strange','Portals redirect web-assisted movement into unexpected angles.'],
   ['Loki — God of Stories','Strange Supreme','Anchored timelines create an opening for layered dimensional magic.']
  ];
- const pairFor=(a,h)=>r.settings?.enhanced&&namedPairs.find(([x,y])=>(a.name===x&&h.name===y)||(a.name===y&&h.name===x));
+ const pairFor=(a,h)=>(r.settings?.enhanced||immersive)&&namedPairs.find(([x,y])=>(a.name===x&&h.name===y)||(a.name===y&&h.name===x));
 
- const strength=x=>x.base*x.stamina,attack=(a,b)=>strength(a)*affinity(a,b)*(1+a.strategy/1000)*(a.formation===0?1.025:1)*(tactic(a)===1?1.035:tactic(a)===2?.98:tactic(a)===3&&affinity(a,b)>1?1.025:1),defend=b=>strength(b)*(1+b.durability/1200)*(b.formation===2?1.025:1)*(tactic(b)===2?1.04:tactic(b)===1?.985:1);
+ const stage=()=>((scene-(inEncounter?1:0))<cutoff?0:1);
+ const order=x=>immersive?(r.orderHistory?.[stage()]?.[x.side]??r.orders?.[x.side]??0):0;
+ const activeTeam=x=>teams[x.side].filter(y=>y.active);
+ const captain=x=>activeTeam(x).find(y=>y.formation===0);
+ const captainEffect=x=>{const c=captain(x);return c?Math.max(0,(c.strategy+c.teamwork-170)/1000)+(c.kind==='leader'?.018:0):0;};
+ const strongestOnTeam=x=>activeTeam(x).every(y=>y.base<=x.base);
+ const arenas=[
+  {name:'Metal wreckage',kinds:['magnetic','tech','phase'],note:'metal structures offer material or cover'},
+  {name:'Open skyline',kinds:['energy','cosmic','weather'],note:'open air provides room for ranged and aerial abilities'},
+  {name:'Fractured corridors',kinds:['portal','agile','illusion'],note:'tight routes reward repositioning and concealment'},
+  {name:'Unstable dimensional threshold',kinds:['realm','timeline','ward'],note:'dimensional instability rewards anchoring and containment'}
+ ];
+ const venue=()=>arenas[(parseInt(r.commitment.slice(8,16),16)%arenas.length+Math.floor((scene-(inEncounter?1:0))/Math.max(1,Math.ceil(initial/4))))%arenas.length];
+ const momentum=teams.map(()=>0),teamMemory=teams.map(()=>({}));
+ const attackMod=(a,b)=>{if(!immersive)return 1;const learn=Math.min(.045,(teamMemory[b.side][a.kind]||0)*.012);return (1+(venue().kinds.includes(a.kind)?.035:0)+momentum[a.side]*.007+captainEffect(a)-learn+(order(a)===3&&activeTeam(b).length===1?.025:0)-(order(a)===2&&a.stamina<.8?.025:0));};
+ const guardMod=b=>immersive?1+(order(b)===1&&strongestOnTeam(b)?.035:0)+captainEffect(b)*.5-b.guardWear:1;
+ const strength=x=>x.base*x.stamina,attack=(a,b)=>strength(a)*affinity(a,b)*(1+a.strategy/1000)*(a.formation===0?1.025:1)*(tactic(a)===1?1.035:tactic(a)===2?.98:tactic(a)===3&&affinity(a,b)>1?1.025:1)*attackMod(a,b),defend=b=>strength(b)*(1+b.durability/1200)*(b.formation===2?1.025:1)*(tactic(b)===2?1.04:tactic(b)===1?.985:1)*guardMod(b);;
  const alternate={
  "Infinity Ultron":"projects a beam from the Mind Stone while the Space Stone strips away @'s escape route",
  "Strange Supreme":"surrounds @ with a web of summoned mystical creatures and closes a protective spell around himself",
@@ -208,10 +225,18 @@ function run(r){
  const log=(type,title,text,chars=[],extra={})=>events.push({turn:scene,type,title,text,characters:[...new Set(chars.map(x=>typeof x==='string'?x:x.name))],...extra});
  const list=a=>a.length<2?a[0]||'':a.length===2?a.join(' and '):a.slice(0,-1).join(', ')+', and '+a.at(-1);
  const nameList=a=>list(a.map(x=>x.name));
- const pressure=x=>{x.uses++;x.stamina=Math.max(.63,x.stamina*(tactic(x)===2?.94:tactic(x)===1?.895:.91));};
+ const pressure=x=>{x.uses++;x.stamina=Math.max(.63,x.stamina*(tactic(x)===2||immersive&&order(x)===2&&x.stamina<.8?.94:tactic(x)===1?.895:.91));if(immersive)x.guardWear=Math.min(.055,x.guardWear+.008);};
  const matchupTitle=(a,b)=>a.name+' vs. '+b.name;
  // Only a viable power advantage (including explicit combined power) can cause an elimination.
  const solo=(a,b)=>a.tier>=b.tier&&attack(a,b)>=defend(b)*.999;
+ function synergyFor(a,h){if(!immersive)return null;
+  const pair=[a.kind,h.kind],has=k=>pair.includes(k);
+  if(has('portal')&&['energy','cosmic','mystic','tech'].some(has))return 'A portal redirects the ranged attack around the defensive angle.';
+  if(has('ward')&&['energy','tech','mystic','mind'].some(has))return 'A protective barrier holds the position while the other fighter concentrates.';
+  if(has('mind')&&['strong','agile','tech'].some(has))return 'Psychic pressure divides the opponent’s attention while the partner closes the distance.';
+  if(has('magnetic')&&has('weather'))return 'Magnetic restraints and focused weather pressure cut off separate escape paths.';
+  return null;
+ }
  function group(a,b,allies){
   const eligible=allies.filter(x=>x!==a&&x!==b&&x.active&&x.tier>=Math.max(1,b.tier-1));
   const sorted=eligible.sort((x,y)=>attack(y,b)-attack(x,b)||x.uses-y.uses);
@@ -219,7 +244,7 @@ function run(r){
   for(const h of sorted.slice(0,3)){
    if(force>=defend(b)*1.04&&helpers.length)break;
    const diversity=h.kind===a.kind?.72:.92;
-   force+=attack(h,b)*diversity*(h.formation===1?1.04:1)*(tactic(a)===3?1.06:1)*(pairFor(a,h)?1.08:1);helpers.push(h);
+   force+=attack(h,b)*diversity*(h.formation===1?1.04:1)*(tactic(a)===3?1.06:1)*(pairFor(a,h)?1.08:synergyFor(a,h)?1.045:1);helpers.push(h);
   }
   return helpers.length&&a.tier>=b.tier-1&&helpers.every(h=>h.tier<=a.tier&&!solo(h,b))&&force>=defend(b)*1.04?{a,b,helpers,force}:null;
  }
@@ -232,7 +257,7 @@ function run(r){
   for(const a of opponents){
    for(const partner of opponents.filter(x=>x.side!==a.side)){
     // Cross-team allies must actually contribute. Add more only when a two-person attack is insufficient.
-    let helpers=[partner],force=attack(a,threat)+attack(partner,threat)*(partner.kind===a.kind?.72:.92);
+    let helpers=[partner],force=attack(a,threat)+attack(partner,threat)*(partner.kind===a.kind?.72:.92)*(synergyFor(a,partner)?1.045:1);
     const extra=opponents.filter(x=>x!==a&&x!==partner).sort((x,y)=>attack(y,threat)-attack(x,threat));
     for(const h of extra.slice(0,2)){if(force>=defend(threat)*1.08)break;force+=attack(h,threat)*.85;helpers.push(h);}
     if(force>=defend(threat)*1.08)candidates.push({a,b:threat,helpers,force,coalition:true});
@@ -256,13 +281,13 @@ function run(r){
    const freshness=Math.max(0,3-a.uses*.8);
    const spotlight=initial>=8&&scene>=2&&scene<Math.max(4,initial*.36)&&a===apex&&a.tier>=4&&!a.elims&&b.tier>=3?10:0;
    const value=early+close*1.9+freshness+spotlight+(rival(a,b)?6:0)+(edge-1)*9-difficulty*.6-(a===previousActor?2:0)+(g?1.2:0)+rng()*.65;
-   candidates.push({a,b,helpers:g?.helpers||[],score:value});
+   candidates.push({a,b,helpers:g?.helpers||[],force:ok?attack(a,b):g.force,score:value});
   }
   // Equal rated fighters cannot deadlock; numerical tie-break only within the highest available tier.
   if(!candidates.length){
    const top=contenders.slice().sort((a,b)=>b.tier-a.tier||strength(b)-strength(a)||b.strategy-a.strategy)[0];
    const b=contenders.filter(x=>x.side!==top.side).sort((a,b)=>strength(a)-strength(b))[0];
-   candidates.push({a:top,b,helpers:[],score:0});
+   candidates.push({a:top,b,helpers:[],force:attack(top,b),tieBreak:true,score:0});
   }
   return candidates.sort((a,b)=>b.score-a.score)[0];
  }
@@ -359,7 +384,7 @@ function run(r){
  }
  // One dramatic scene per elimination. No arbitrary energy ticks, disconnected fights, or resurrected eliminated characters.
  while(liveSides().length>1){
-  const {a,b,helpers,coalition}=choose();scene++;inEncounter=true;
+  const {a,b,helpers,coalition,force,tieBreak}=choose();scene++;inEncounter=true;
   const groupMembers=[a,...helpers],sides=[...new Set(groupMembers.map(x=>x.side))],final=liveSides().length===2&&teams[b.side].filter(x=>x.active).length===1;
   if(coalition){
    allianceCount++;lastPact=scene;
@@ -370,9 +395,19 @@ function run(r){
   const named=rival(a,b),title=coalition?'The combined strike':helpers.length?'A coordinated takedown':named?'Old rivals, new battlefield':matchupTitle(a,b);
   if(!final&&named)log('rivalry',matchupTitle(a,b),a.name+' and '+b.name+' recognize a familiar rival across the battlefield. This is a fight neither can afford to ignore.',[a,b],{side:a.side,targetSide:b.side});
   // Credit assists only to characters who actually appear in the narrated combination.
-  const cinematic=encounterContext(a,b,helpers,coalition,final),combo=helpers.map(h=>pairFor(a,h)).find(Boolean);if(combo&&!coalition)cinematic.mechanics+=' Signature combination: '+combo[0]+' + '+combo[1]+'. '+combo[2]+' Supporting force ×1.08 for that pair.';b.active=false;pressure(a);a.elims++;a.impact+=b.tier*2+(final?5:0);
+  const cinematic=encounterContext(a,b,helpers,coalition,final),combo=helpers.map(h=>pairFor(a,h)).find(Boolean);if(combo&&!coalition)cinematic.mechanics+=' Signature combination: '+combo[0]+' + '+combo[1]+'. '+combo[2]+' Supporting force ×1.08 for that pair.';const detail=immersive?{venue:venue().name,terrain:venue().kinds.includes(a.kind)?venue().note:'No special terrain advantage for the attacking ability',before:Math.round(a.stamina*100),targetReserve:Math.round(b.stamina*100),captain:captain(a)?.name||null,leadership:Math.round(captainEffect(a)*1000)/10,order:order(a),counterOrder:order(b),adaptation:Math.min(.045,(teamMemory[b.side][a.kind]||0)*.012),combo:helpers.map(h=>synergyFor(a,h)).filter(Boolean),prior:a.history.at(-1)||null,momentumBefore:momentum[a.side],force:Math.round(force*10)/10,tieBreak:!!tieBreak,guard:Math.round(defend(b)*10)/10}:null;
+  if(detail){const prev=events.findLast(e=>e.type==='elimination'),priorSides=prev?.immersive?.sides||[],involved=[...new Set([...sides,b.side])];detail.sides=involved;detail.wave=scene;
+   if(prev?.immersive&&prev.turn===scene-1&&scene!==cutoff+1&&!coalition&&!prev.immersive.coalition&&prev.immersive.wave===prev.turn&&prev.immersive.venue===detail.venue&&involved.every(x=>!priorSides.includes(x)))detail.wave=prev.immersive.wave;
+   detail.coalition=!!coalition;detail.signature=(named||combo||a.uses===0&&a.tier>=4)?window.DraftMarvelProfiles[a.name].power:null;detail.targetPrior=b.history.at(-1)||null;
+  }
+  if(immersive||r.settings?.cinematic)cinematic.mechanics+=' '+(tieBreak?'No viable strike remained; the established highest-tier tie-break resolves the deadlock.':'Modeled '+(helpers.length?'combined attack':'attack')+' '+Math.round(force*10)/10+' versus defense '+Math.round(defend(b)*10)/10+'.')+(immersive?' Terrain: '+detail.venue+'.':'');
+  const lastStand=immersive&&activeTeam(b).length===1&&!final;
+  if(lastStand)log('last-stand','One fighter remains',b.name+' is the last representative of '+teamName(b)+'. The team must hold this position without reinforcements; no bonus is granted for being last.',[b],{side:b.side});
+  b.active=false;pressure(a);a.elims++;a.impact+=b.tier*2+(final?5:0);
+  if(immersive){const previousMomentum=momentum[a.side];momentum[a.side]=Math.min(3,momentum[a.side]+1);momentum[b.side]=Math.max(-3,momentum[b.side]-1);teamMemory[b.side][a.kind]=(teamMemory[b.side][a.kind]||0)+1;a.history.push(b.name);detail.after=Math.round(a.stamina*100);detail.guardWear=Math.round(a.guardWear*1000)/10;detail.momentumAfter=momentum[a.side];detail.shift=previousMomentum<=0&&momentum[a.side]>0?'Momentum returns to '+teamName(a):null;}
+
   helpers.forEach(h=>{pressure(h);h.assists++;h.impact+=b.tier;});
-  log('elimination',final?'The deciding moment':title,narration(a,b,helpers),[...groupMembers,b],{actor:a.name,target:b.name,assists:helpers.map(h=>h.name),side:a.side,targetSide:b.side,teamOut:!teams[b.side].some(x=>x.active),cinematic});
+  log('elimination',final?'The deciding moment':title,narration(a,b,helpers),[...groupMembers,b],{actor:a.name,target:b.name,assists:helpers.map(h=>h.name),side:a.side,targetSide:b.side,teamOut:!teams[b.side].some(x=>x.active),cinematic,...(detail?{immersive:detail}:{})});
   previousActor=a;
   if(!teams[b.side].some(x=>x.active)){
    out.push(b.side);
@@ -397,7 +432,7 @@ function run(r){
  const push=()=>{if(!current.length)return;const first=current.find(e=>e.type==='alliance'),closing=current.find(e=>e.type==='showdown'),pivotal=current.find(e=>e.type==='rivalry');const k=chapters.length;chapters.push({title:closing?'The last stand':first?first.title:pivotal&&k>0?pivotal.title:actNames[Math.min(k,3)],events:current});current=[];count=0;};
  for(const e of before){
   if(e.type==='showdown'){push();current.push(e);continue;}
-  if(count>=cutAt&&chapters.length<maxActs-2&&e.turn!==current.at(-1)?.turn)push();
+  if((count>=cutAt||cinematic&&count>=1&&(e.type==='alliance'||e.type==='last-stand'||e.type==='rivalry'))&&chapters.length<maxActs-2&&e.turn!==current.at(-1)?.turn&&!(immersive&&e.immersive?.wave<e.turn&&current.some(x=>x.turn===e.immersive.wave)))push();
   
   current.push(e);if(e.type==='elimination')count++;
  }
@@ -408,6 +443,9 @@ function run(r){
   c.summary=i===0?(closing?'Both teams cross the fractured battlefield toward the decisive confrontation.':'A fractured city hangs between worlds. The first fighters rush for position while the stronger powers cast long shadows over the skyline.'):closing?'The battlefield has fallen quiet. What began with '+initial+' contenders now comes down to the final two teams.':alliance?'The field has narrowed to '+entered+' fighters. The next confrontation will test whether opposing teams can put survival ahead of rivalry.':first?'Only '+entered+' fighters remain as the contest enters its next phase. '+first.characters.slice(0,2).join(' and ')+' are about to become central to the fight.':'The remaining fighters regroup as the stakes rise.';
   entered-=c.events.filter(e=>e.type==='elimination').length;
  });
+ if(cinematic){
+  chapters.forEach(c=>{if(c.events.some(e=>e.type==='alliance'))c.title='A coalition forms';else if(c.events.some(e=>e.type==='last-stand'))c.title='The line thins';else if(c.events.some(e=>e.type==='rivalry'))c.title='Old rivals return';else if(c.events.some(e=>e.immersive?.after<75))c.title='The cost of the battle';});
+ }
  const teamStrength=teams.map(t=>Math.round(total(t.map(x=>x.rating))/t.length*100)/100);
  return {storyVersion:1,winner,ranking,teamStrength,events,chapters,decisive,survivors,mvp:mvp.name,mvpSide:mvp.side,mvpReason:mvp.name+' recorded '+mvp.elims+' elimination'+(mvp.elims===1?'':'s')+' and '+mvp.assists+' assist'+(mvp.assists===1?'':'s')+'; impact accounts for the strength of the opponents and the final confrontation.',strongest:strongest.name,steal:{name:steal.name,price:steal.price,side:steal.side},turns:scene,eliminations:teams.map(t=>t.map(x=>({name:x.name,count:x.elims,assists:x.assists}))),teamEliminations:teams.map(t=>total(t.map(x=>x.elims))),allianceCount,rescueCount,arenaCount:1};
 }
