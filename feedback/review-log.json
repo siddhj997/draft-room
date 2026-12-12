@@ -357,7 +357,7 @@
       99,
       99
     ],
-    "alphaWeighted": 99.0,
+    "alphaWeighted": 99,
     "newAlphaWeighted": 98.5,
     "oldValues": [
       99,
@@ -491,8 +491,8 @@
       99,
       99
     ],
-    "alphaWeighted": 99.0,
-    "newAlphaWeighted": 99.0,
+    "alphaWeighted": 99,
+    "newAlphaWeighted": 99,
     "oldValues": [
       99,
       99,
@@ -526,5 +526,1113 @@
       "https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/DBrief/63_Mexican_Food_Consumption_by_Children_1720.pdf"
     ],
     "notes": "Current Alpha snapshot matches main. The 2007 Ohio school survey across grades 3–12 (including 561 high-school respondents) reports tacos favored by 66.6% overall, below pizza (75%) but above hamburgers (60.1%). USDA's national youth consumption brief finds tacos the largest category among Mexican-food reports (36% versus burritos 19%). These are older pooled-age preference/consumption signals, not contemporary teen flavor measurements. Broadly variable fillings, sauces and textures support top-band versatility. No sufficient evidence to lower a particular criterion alone; 99.00 remains tied with Pizza and other anchors rather than an exclusive winner. No rating edit."
+  },
+  {
+    "category": "anime",
+    "name": "Sosuke Aizen",
+    "model": "alpha",
+    "scores": [
+      97,
+      98,
+      99,
+      97,
+      98
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      98,
+      99,
+      97,
+      99,
+      98
+    ],
+    "currentAlpha": [
+      97,
+      98,
+      99,
+      97,
+      98
+    ],
+    "oldRaw": [
+      88,
+      93,
+      98,
+      92,
+      96
+    ],
+    "newRaw": [
+      88,
+      93,
+      98,
+      92,
+      96
+    ],
+    "oldValues": [
+      97,
+      98,
+      99,
+      97,
+      98
+    ],
+    "newValues": [
+      97,
+      98,
+      99,
+      97,
+      98
+    ],
+    "sources": [
+      "https://bleach-anime.com/en/character/?chara=14"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Official Bleach character description identifies Aizen as a former captain and antagonist who was sealed following conflict with Ichigo. Current anime matchup engine independently models him tier 8/10, base 202 (12th of 84); in fresh duels Kenpachi loses 177 to 216, Ichigo wins 204 to 202, Goku wins 229 to 202, and Beerus wins 251 to 202. No specific disputed matchup was provided. The sensory-hypnosis counter is plausible, his power criterion is below the maximum, and lowering the balanced card on this generic report would not justify a tier adjustment. No change."
+  },
+  {
+    "category": "marvel",
+    "name": "Apocalypse",
+    "model": "alpha",
+    "scores": [
+      95,
+      98,
+      99,
+      97,
+      97
+    ],
+    "reason": "Rating too low",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      98,
+      98,
+      98,
+      98,
+      93
+    ],
+    "currentAlpha": [
+      95,
+      98,
+      99,
+      97,
+      97
+    ],
+    "oldRaw": [
+      81,
+      95,
+      98,
+      90,
+      89
+    ],
+    "newRaw": [
+      81,
+      95,
+      98,
+      90,
+      89
+    ],
+    "oldValues": [
+      95,
+      98,
+      99,
+      97,
+      97
+    ],
+    "newValues": [
+      95,
+      98,
+      99,
+      97,
+      97
+    ],
+    "sources": [
+      "https://family.20thcenturystudios.com/movies/x-men-apocalypse"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Official film synopsis describes accumulated mutant powers, resilience and the need for a team of X-Men to oppose him. Marvel base 16.88225, tied with Hela and slightly above Magneto and Thor; tier 4/6, compared with Odin tier 5 and Galactus tier 6. Durability already maximum, versatility 98. No specific loss identified. A large tier promotion is unsupported; retain scores."
+  },
+  {
+    "category": "marvel",
+    "name": "Galactus",
+    "model": "alpha",
+    "scores": [
+      99,
+      98,
+      98,
+      97,
+      98
+    ],
+    "reason": "Rating too low",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      99,
+      98,
+      99,
+      97,
+      88
+    ],
+    "currentAlpha": [
+      99,
+      98,
+      98,
+      97,
+      98
+    ],
+    "oldRaw": [
+      99,
+      96,
+      95,
+      92,
+      95
+    ],
+    "newRaw": [
+      99,
+      96,
+      95,
+      92,
+      95
+    ],
+    "oldValues": [
+      99,
+      98,
+      98,
+      97,
+      98
+    ],
+    "newValues": [
+      99,
+      98,
+      98,
+      97,
+      98
+    ],
+    "sources": [
+      "https://d23.com/meet-the-characters-of-marvel-studios-the-fantastic-four-first-steps/"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Disney official character guide establishes a planet-consuming cosmic being. Already maximum power and tier 6/6, Marvel base 114.456625, third of 106 behind Infinity Ultron and Strange Supreme, nearly triple Scarlet Witch (40.37551). Story engine has an explicit Galactus/Wanda interaction and weighs tier, force, guard, fatigue and allied attacks. No specific battle identified. The narrow gap in printed criteria is intentional; physical matchup is not the card average. No change."
+  },
+  {
+    "category": "marvel",
+    "name": "Odin",
+    "model": "alpha",
+    "scores": [
+      97,
+      98,
+      99,
+      97,
+      97
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      98,
+      98,
+      98,
+      98,
+      96
+    ],
+    "currentAlpha": [
+      97,
+      98,
+      99,
+      97,
+      97
+    ],
+    "oldRaw": [
+      90,
+      95,
+      98,
+      90,
+      89
+    ],
+    "newRaw": [
+      90,
+      95,
+      98,
+      90,
+      89
+    ],
+    "oldValues": [
+      97,
+      98,
+      99,
+      97,
+      97
+    ],
+    "newValues": [
+      97,
+      98,
+      99,
+      97,
+      97
+    ],
+    "sources": [
+      "https://d23.com/lokis-mcu-origins-explained/",
+      "https://d23.com/a-to-z/thor-ragnarok-film/"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Disney account establishes that Hela stayed imprisoned until Odin passed; supports peak Asgardian magic placing him above Hela and Thor. Tier 5/6, base 41.14425 (rank 10); below Galactus and Infinity Ultron. No claim about an aged incarnation or specific matchup. No change."
+  },
+  {
+    "category": "marvel",
+    "name": "Ultron",
+    "model": "alpha",
+    "scores": [
+      92,
+      98,
+      94,
+      98,
+      97
+    ],
+    "reason": "Rating too low",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      95,
+      95,
+      96,
+      95,
+      96
+    ],
+    "currentAlpha": [
+      92,
+      98,
+      94,
+      98,
+      97
+    ],
+    "oldRaw": [
+      72,
+      93,
+      78,
+      94,
+      91
+    ],
+    "newRaw": [
+      72,
+      93,
+      78,
+      94,
+      91
+    ],
+    "oldValues": [
+      92,
+      98,
+      94,
+      98,
+      97
+    ],
+    "newValues": [
+      92,
+      98,
+      94,
+      98,
+      97
+    ],
+    "sources": [
+      "https://movies.disney.com/marvels-avengers-age-of-ultron"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Official film synopsis establishes dangerous AI threat opposed by the Avengers, but this entry is regular film Ultron, not Infinity Ultron. Regular Ultron tier 3/6 base 7.16475 ties Mark 85 Iron Man, below Vision 16.77025; Infinity Ultron tier 6 base 129.6256. Current versatility and strategy 98. Recommendation: separately calibrate regular Ultron relative to Vision and Iron Man, considering his actual network, independent bodies and vibranium incarnation, without treating his alternate Infinity Stones variant as the same character. A tier shift multiplies strength substantially and requires broad matchup tests. No score/tier change on a generic report."
+  },
+  {
+    "category": "movies",
+    "name": "Arrival",
+    "model": "alpha",
+    "scores": [
+      98,
+      98,
+      96,
+      97,
+      96
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      96,
+      96,
+      96,
+      96,
+      96
+    ],
+    "currentAlpha": [
+      98,
+      98,
+      96,
+      97,
+      96
+    ],
+    "oldRaw": [
+      97,
+      96,
+      89,
+      93,
+      90
+    ],
+    "newRaw": [
+      97,
+      96,
+      89,
+      93,
+      90
+    ],
+    "oldValues": [
+      98,
+      98,
+      96,
+      97,
+      96
+    ],
+    "newValues": [
+      98,
+      98,
+      96,
+      97,
+      96
+    ],
+    "sources": [
+      "https://www.metacritic.com/movie/arrival/",
+      "https://www.rottentomatoes.com/m/arrival_2016"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. 81 Metascore and 8.2 user score, 94% critic and 83% audience approval on RT. Its distinctive nonlinear structure and performances support story/acting 98; entertainment and rewatchability lower at 96. Weighted 97.50 vs Interstellar 97.00, Hidden Figures 97.25 and The Godfather 98.70. These are broad audience data, not teens specifically. No evidence for a particular lower criterion."
+  },
+  {
+    "category": "movies",
+    "name": "The Iron Giant",
+    "model": "alpha",
+    "scores": [
+      98,
+      97,
+      97,
+      97,
+      97
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      96,
+      96,
+      96,
+      96,
+      96
+    ],
+    "currentAlpha": [
+      98,
+      97,
+      97,
+      97,
+      97
+    ],
+    "oldRaw": [
+      96,
+      94,
+      93,
+      93,
+      92
+    ],
+    "newRaw": [
+      96,
+      94,
+      93,
+      93,
+      92
+    ],
+    "oldValues": [
+      98,
+      97,
+      97,
+      97,
+      97
+    ],
+    "newValues": [
+      98,
+      97,
+      97,
+      97,
+      97
+    ],
+    "sources": [
+      "https://www.rottentomatoes.com/m/iron_giant",
+      "https://www.rottentomatoes.com/m/arrival_2016"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. 96% critic and 90% audience approval, 8.50 average critic rating; compelling story and lasting reputation support 98 story and 97 other criteria. Weighted 97.40 just below Arrival 97.50 and just above Hidden Figures 97.25. Animation is not a reason to downgrade. No comparable US teen ratings justify altering the small relative gap."
+  },
+  {
+    "category": "music2010",
+    "name": "Believer — Imagine Dragons",
+    "model": "alpha",
+    "scores": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      95,
+      95,
+      97,
+      96,
+      97
+    ],
+    "currentAlpha": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "oldRaw": [
+      95,
+      95,
+      97,
+      96,
+      97
+    ],
+    "newRaw": [
+      95,
+      95,
+      97,
+      96,
+      97
+    ],
+    "oldValues": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "newValues": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "sources": [
+      "https://www.officialcharts.com/Artist/26279/IMAGINE-DRAGONS/",
+      "https://www.chartvault.fm/song/38000/believer-imagine-dragons",
+      "https://insightshub.collagegroup.com/content/uploads/2024/11/CollageGroup_TeensMedia_Fall2024.pdf#page=38"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Hot 100 No. 4 and year-long chart run support recognizable appeal. Weighted 94.45, below God’s Plan 96.25 and Pink + White 96.60, above Faded 89.75. Age-specific genre data cannot establish lower track-level taste."
+  },
+  {
+    "category": "music2010",
+    "name": "Chandelier — Sia",
+    "model": "alpha",
+    "scores": [
+      93,
+      96,
+      96,
+      94,
+      96
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      95,
+      97,
+      97,
+      96,
+      97
+    ],
+    "currentAlpha": [
+      93,
+      96,
+      96,
+      94,
+      96
+    ],
+    "oldRaw": [
+      95,
+      97,
+      97,
+      96,
+      97
+    ],
+    "newRaw": [
+      95,
+      97,
+      97,
+      96,
+      97
+    ],
+    "oldValues": [
+      93,
+      96,
+      96,
+      94,
+      96
+    ],
+    "newValues": [
+      93,
+      96,
+      96,
+      94,
+      96
+    ],
+    "sources": [
+      "https://www.grammy.com/songs/chandelier/",
+      "https://insightshub.collagegroup.com/content/uploads/2024/11/CollageGroup_TeensMedia_Fall2024.pdf#page=38"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Four Grammy nominations including song, record and pop solo performance support the existing performance premium over Believer and Closer. Weighted 94.90 is not elite; no song-level teen data justify lower values."
+  },
+  {
+    "category": "music2010",
+    "name": "Closer — The Chainsmokers",
+    "model": "alpha",
+    "scores": [
+      93,
+      93,
+      94,
+      94,
+      94
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      95,
+      95,
+      96,
+      96,
+      96
+    ],
+    "currentAlpha": [
+      93,
+      93,
+      94,
+      94,
+      94
+    ],
+    "oldRaw": [
+      95,
+      95,
+      96,
+      96,
+      96
+    ],
+    "newRaw": [
+      95,
+      95,
+      96,
+      96,
+      96
+    ],
+    "oldValues": [
+      93,
+      93,
+      94,
+      94,
+      94
+    ],
+    "newValues": [
+      93,
+      93,
+      94,
+      94,
+      94
+    ],
+    "sources": [
+      "https://ca.billboard.com/music/chart-beat/the-weeknds-blinding-lights-is-no-1-on-billboards-top-hot-100-songs-of-the-21st-century-chart",
+      "https://insightshub.collagegroup.com/content/uploads/2024/11/CollageGroup_TeensMedia_Fall2024.pdf#page=38"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Twelve weeks at No. 1 and a year on Hot 100 support its cultural recognition. Weighted 93.65, already below Chandelier 94.90 and Despacito 97.95. No youth-specific track evidence for lower ratings."
+  },
+  {
+    "category": "music2010",
+    "name": "Demons — Imagine Dragons",
+    "model": "alpha",
+    "scores": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      95,
+      95,
+      97,
+      96,
+      97
+    ],
+    "currentAlpha": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "oldRaw": [
+      95,
+      95,
+      97,
+      96,
+      97
+    ],
+    "newRaw": [
+      95,
+      95,
+      97,
+      96,
+      97
+    ],
+    "oldValues": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "newValues": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "sources": [
+      "https://www.officialcharts.com/Artist/26279/IMAGINE-DRAGONS/",
+      "https://hitslist.fyi/artist/imagine-dragons-jqv76jrey2pw",
+      "https://insightshub.collagegroup.com/content/uploads/2024/11/CollageGroup_TeensMedia_Fall2024.pdf#page=38"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Strong sustained chart performance (Hot 100 peak six, compared with Believer four). Both weighted 94.45; no evidence that the two require separate scores on current criteria or teen preference."
+  },
+  {
+    "category": "music2010",
+    "name": "Despacito — Luis Fonsi feat. Daddy Yankee",
+    "model": "alpha",
+    "scores": [
+      96,
+      96,
+      99,
+      99,
+      99
+    ],
+    "reason": "Rating too high",
+    "count": 2,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      97,
+      97,
+      99,
+      99,
+      99
+    ],
+    "currentAlpha": [
+      96,
+      96,
+      99,
+      99,
+      99
+    ],
+    "oldRaw": [
+      97,
+      97,
+      99,
+      99,
+      99
+    ],
+    "newRaw": [
+      97,
+      97,
+      99,
+      99,
+      99
+    ],
+    "oldValues": [
+      96,
+      96,
+      99,
+      99,
+      99
+    ],
+    "newValues": [
+      96,
+      96,
+      99,
+      99,
+      99
+    ],
+    "sources": [
+      "https://ca.billboard.com/music/chart-beat/ahead-of-2025-juno-awards-heres-every-canadian-artist-who-has-topped-the-billboard-hot-100",
+      "https://www.grammy.com/songs/despacito/",
+      "https://afterschool.substack.com/p/david-kim-and-spotify-twins",
+      "https://www.ndsu.edu/sociology-anthropology/news/2026-04-10-day-23"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. 16 weeks atop Hot 100 for remix; three Grammy nominations support maximum cultural impact. Weighted 97.95 vs Money Trees 98.05, Die for You 97.45, God’s Plan 96.25. Historical crossover success is not direct evidence of maximum current student appeal. 2026 age-13–17 Spotify top-five data do not rank this song or most catalog songs; two anonymous complaints do not prove current preference. Recommendation: compare student-appeal calibration across signature hits with actual age-specific data rather than selectively lowering one. No change."
+  },
+  {
+    "category": "music2010",
+    "name": "Die for You — The Weeknd",
+    "model": "alpha",
+    "scores": [
+      96,
+      96,
+      99,
+      97,
+      99
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      97,
+      97,
+      99,
+      98,
+      99
+    ],
+    "currentAlpha": [
+      96,
+      96,
+      99,
+      97,
+      99
+    ],
+    "oldRaw": [
+      97,
+      97,
+      99,
+      98,
+      99
+    ],
+    "newRaw": [
+      97,
+      97,
+      99,
+      98,
+      99
+    ],
+    "oldValues": [
+      96,
+      96,
+      99,
+      97,
+      99
+    ],
+    "newValues": [
+      96,
+      96,
+      99,
+      97,
+      99
+    ],
+    "sources": [
+      "https://ca.billboard.com/music/features/catalog-chart-hits-struggling-1235703667/",
+      "https://afterschool.substack.com/p/david-kim-and-spotify-twins"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Billboard documents renewed interest on TikTok and a 2023 No. 1 remix more than six years after release; 2026 Spotify age 13–17 artist data place The Weeknd fifth. Supports high modern replay/appeal relative to historical-only hits, without pretending artist rank is track-level data. Weighted 97.45 vs Despacito 97.95. No lower criterion established."
+  },
+  {
+    "category": "music2010",
+    "name": "DNA. — Kendrick Lamar",
+    "model": "alpha",
+    "scores": [
+      91,
+      91,
+      93,
+      91,
+      93
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      94,
+      94,
+      95,
+      94,
+      95
+    ],
+    "currentAlpha": [
+      91,
+      91,
+      93,
+      91,
+      93
+    ],
+    "oldRaw": [
+      94,
+      94,
+      95,
+      94,
+      95
+    ],
+    "newRaw": [
+      94,
+      94,
+      95,
+      94,
+      95
+    ],
+    "oldValues": [
+      91,
+      91,
+      93,
+      91,
+      93
+    ],
+    "newValues": [
+      91,
+      91,
+      93,
+      91,
+      93
+    ],
+    "sources": [
+      "https://kworb.net/spotify/artist/2YZyLoL8N0Wb9xBt1NhZWg_songs.html",
+      "https://www.chartvault.fm/song/38110/dna-kendrick-lamar",
+      "https://insightshub.collagegroup.com/content/uploads/2024/11/CollageGroup_TeensMedia_Fall2024.pdf#page=38"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Hot 100 peak four; third-party Spotify aggregation Dec 9 indicates 1.53B cumulative and ~277k daily compared with Money Trees 2.40B and ~845k. Weighted 91.80 vs Money Trees 98.05, already below the great majority of these reported songs. No evidence justifies a further downgrade."
+  },
+  {
+    "category": "music2010",
+    "name": "Get Lucky — Daft Punk feat. Pharrell Williams",
+    "model": "alpha",
+    "scores": [
+      93,
+      93,
+      94,
+      94,
+      94
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      95,
+      95,
+      96,
+      96,
+      96
+    ],
+    "currentAlpha": [
+      93,
+      93,
+      94,
+      94,
+      94
+    ],
+    "oldRaw": [
+      95,
+      95,
+      96,
+      96,
+      96
+    ],
+    "newRaw": [
+      95,
+      95,
+      96,
+      96,
+      96
+    ],
+    "oldValues": [
+      93,
+      93,
+      94,
+      94,
+      94
+    ],
+    "newValues": [
+      93,
+      93,
+      94,
+      94,
+      94
+    ],
+    "sources": [
+      "https://www.grammy.com/songs/get-lucky/",
+      "https://insightshub.collagegroup.com/content/uploads/2024/11/CollageGroup_TeensMedia_Fall2024.pdf#page=38"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. 2014 Grammy wins for record and pop duo/group performance argue against blanket downgrade of a 93.65 weighted card, tied with Closer and below Chandelier 94.90. No representative individual teen data."
+  },
+  {
+    "category": "music2010",
+    "name": "Ivy — Frank Ocean",
+    "model": "alpha",
+    "scores": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "reason": "Rating too high",
+    "count": 1,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      95,
+      95,
+      97,
+      96,
+      97
+    ],
+    "currentAlpha": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "oldRaw": [
+      95,
+      95,
+      97,
+      96,
+      97
+    ],
+    "newRaw": [
+      95,
+      95,
+      97,
+      96,
+      97
+    ],
+    "oldValues": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "newValues": [
+      93,
+      93,
+      96,
+      94,
+      96
+    ],
+    "sources": [
+      "https://kworb.net/spotify/artist/2h93pZq0e7k5yf4dywlkpM_songs.html",
+      "https://insightshub.collagegroup.com/content/uploads/2024/11/CollageGroup_TeensMedia_Fall2024.pdf#page=38"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Third-party Spotify catalogue figure Dec 10 ~1.43B cumulative, ~717k daily signals continued appeal despite release in 2016; not demographic streaming data. Weighted 94.45 below Pink + White 96.60. No specific overstated criterion proven."
+  },
+  {
+    "category": "music2010",
+    "name": "Money Trees — Kendrick Lamar",
+    "model": "alpha",
+    "scores": [
+      99,
+      96,
+      99,
+      97,
+      99
+    ],
+    "reason": "Rating too high",
+    "count": 2,
+    "reviewedAt": "2026-12-12T02:27:24Z",
+    "reviewedMain": "e3d03642bd13abe4b8efad6c9f50f1ab8d645623",
+    "decision": "no-rating-change",
+    "source": "firebase-inbox",
+    "currentOriginal": [
+      99,
+      97,
+      99,
+      98,
+      99
+    ],
+    "currentAlpha": [
+      99,
+      96,
+      99,
+      97,
+      99
+    ],
+    "oldRaw": [
+      99,
+      97,
+      99,
+      98,
+      99
+    ],
+    "newRaw": [
+      99,
+      97,
+      99,
+      98,
+      99
+    ],
+    "oldValues": [
+      99,
+      96,
+      99,
+      97,
+      99
+    ],
+    "newValues": [
+      99,
+      96,
+      99,
+      97,
+      99
+    ],
+    "sources": [
+      "https://kworb.net/spotify/artist/2YZyLoL8N0Wb9xBt1NhZWg_songs.html",
+      "https://chartmasters.org/artist/KendrickLamar/",
+      "https://insightshub.collagegroup.com/content/uploads/2024/11/CollageGroup_TeensMedia_Fall2024.pdf#page=38",
+      "https://www.ndsu.edu/sociology-anthropology/news/2026-04-10-day-23"
+    ],
+    "notes": "Alpha snapshot matches current main; original model distinct. Third-party Spotify catalogue figures Dec 9 show 2.40B cumulative and ~845k daily, versus DNA. 1.53B/~277k; among artist’s most-streamed songs. Strong support for sustained replay relative to DNA. Weighted 98.05 vs Despacito 97.95 and Pink + White 96.60. Two anonymous high reports do not establish that writing, impact or student appeal is overstated; no representative song-level youth listening metric. Retain for now."
   }
 ]
