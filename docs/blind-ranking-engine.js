@@ -2,7 +2,6 @@
 (() => {
   const MIN=3, MAX=20, DEFAULT=10, VERSION=1;
   const weights={music:[25,25,25,15,10],movies:[20,25,25,20,10]};
-  const TOLERANCE=2;
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const rounded=v=>Math.round(v*10)/10;
   function assess(id,name){
@@ -76,28 +75,48 @@
     const map=new Map(catalog(state.category).map(x=>[x.name,x]));
     const items=state.slots.map(name=>map.get(name));
     if(items.some(x=>!x)||new Set(state.slots).size!==state.count)throw Error('Invalid ranking');
-    const ideal=items.slice().sort((a,b)=>b.reference-a.reference||a.name.localeCompare(b.name));
-    const idealRanks=new Map(ideal.map((x,i)=>[x.name,ideal.findIndex(v=>v.reference===x.reference)+1]));
-    const rows=items.map((x,i)=>({name:x.name,rank:i+1,idealRank:idealRanks.get(x.name),lost:0,conflicts:0}));
-    let total=0,lost=0,correct=0,wrong=0,tied=0;const conflicts=[];
-    for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
-      const diff=items[i].reference-items[j].reference;
-      const gap=Math.abs(diff);
-      // No penalty for preferences within two points. Only meaningful
-      // differences count, and squaring the excess emphasizes clear misses.
-      if(gap<=TOLERANCE+1e-8){tied++;continue;}
-      const top=Math.min(rows[i].idealRank,rows[j].idealRank);
-      const weight=Math.pow(gap-TOLERANCE,1.5)*(1+0.35*(items.length-top)/(items.length-1));
-      total+=weight;
-      if(diff>0){correct++;continue;}
-      wrong++;lost+=weight;rows[i].lost+=weight/2;rows[j].lost+=weight/2;rows[i].conflicts++;rows[j].conflicts++;
-      conflicts.push({above:items[i].name,below:items[j].name,aboveRank:i+1,belowRank:j+1,weight});
-    }
-    // Absolute difficulty floor avoids turning a single debatable comparison
-    // in a close pool into a massive loss. A fully reversed wide pool still suffers.
-    total=Math.max(total,(items.length*(items.length-1)/2)*Math.pow(2.5,1.5));
-    for(const row of rows)row.penalty=total?100*row.lost/total:0;
-    return {score:total?Math.max(0,Math.min(100,100*(1-lost/total))):100,correct,wrong,tied,rows,ideal:ideal.map(x=>({name:x.name,rank:idealRanks.get(x.name)})),conflicts:conflicts.sort((a,b)=>b.weight-a.weight).map(c=>({...c,penalty:total?100*c.weight/total:0}))};
+    // Evaluate the shape of the submitted list, not an ideal permutation.
+    // Each item contributes once against a broad, draw-relative section.
+    // No pairwise comparisons, sorted reference, or cascading losses.
+    const n=items.length, mean=items.reduce((sum,item)=>sum+item.reference,0)/n;
+    const sections=[
+      {id:'top',label:'Top of the list',count:0,loss:0,issues:[]},
+      {id:'middle',label:'Middle of the list',count:0,loss:0,issues:[]},
+      {id:'bottom',label:'Bottom of the list',count:0,loss:0,issues:[]}
+    ];
+    const rows=items.map((item,i)=>{
+      const position=(i+.5)/n, delta=item.reference-mean;
+      let section, gap, kind;
+      if(position<1/3){
+        section=sections[0];
+        // The very first spot has a slightly higher bar, but the top third
+        // is a flexible band, not a prescribed order.
+        gap=Math.max(0,-7.5*position-delta);
+        kind='high';
+      }else if(position>2/3){
+        section=sections[2];
+        gap=Math.max(0,delta-7.5*(1-position));
+        kind='low';
+      }else{
+        section=sections[1];
+        gap=Math.max(0,Math.abs(delta)-4)*.5;
+        kind=delta<0?'high':'low';
+      }
+      const loss=clamp(gap/8,0,1)*100/n;
+      section.count++;section.loss+=loss;
+      if(loss>0) section.issues.push({name:item.name,rank:i+1,loss,kind});
+      return {name:item.name,rank:i+1};
+    });
+    const totalLoss=sections.reduce((sum,s)=>sum+s.loss,0);
+    const feedback=sections.map(s=>{
+      const issue=s.issues.reduce((worst,x)=>!worst||x.loss>worst.loss?x:worst,null);
+      const avgLoss=s.loss*n/(100*Math.max(1,s.count));
+      const level=avgLoss<=.06&&(!issue||issue.loss<100/n*.15)?'strong':avgLoss<=.3?'reasonable':'mixed';
+      const good=s.id==='top'?'Your strongest spots generally went to convincing headliners.':s.id==='middle'?'The middle makes sense for a set of comparable choices.':'The lower spots generally fit relative to the rest of this draw.';
+      const concern=issue?(issue.name+' at #'+issue.rank+(issue.kind==='high'?' is a less convincing choice that high in this particular set.':' has a strong case for a higher spot in this particular set.')):'';
+      return {id:s.id,label:s.label,level,text:issue&&issue.loss>=100/n*.08?concern:good};
+    });
+    return {score:clamp(100-totalLoss,0,100),rows,feedback};
   }
   function restore(raw){
     const blank={history:{music:[],movies:[]},game:null,category:'music',count:DEFAULT};
@@ -117,5 +136,5 @@
     blank.history[g.category]=seen;
     return blank;
   }
-  window.BlindRankingEngine={MIN,MAX,DEFAULT,TOLERANCE,key,catalog,start,draw,place,score,restore};
+  window.BlindRankingEngine={MIN,MAX,DEFAULT,key,catalog,start,draw,place,score,restore};
 })();

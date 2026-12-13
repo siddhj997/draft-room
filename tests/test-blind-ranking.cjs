@@ -19,11 +19,12 @@ for(const cat of ['music','movies']){
    assert.deepEqual(E.restore({game:g,history:{[cat]:g.seen}}).game,g);
   }
   assert.equal(g.current,null);assert.equal(g.seen.length,count);assert.equal(new Set(g.slots).size,count);
-  const r=E.score(g);assert(r.score>=0&&r.score<=100);assert.equal(r.correct+r.wrong+r.tied,count*(count-1)/2);
-  assert(Math.abs(r.rows.reduce((s,x)=>s+x.penalty,0)-(100-r.score))<1e-8);
-  const ideal=r.ideal.map(x=>x.name);
-  assert.equal(E.score({...g,slots:ideal}).score,100);
-  if(r.tied!==count*(count-1)/2)assert(E.score({...g,slots:ideal.slice().reverse()}).score<100);
+  const r=E.score(g);assert(r.score>=0&&r.score<=100);
+  assert.equal(r.rows.length,count);assert.deepEqual(r.rows.map(x=>x.name),g.slots);
+  assert.deepEqual(r.feedback.map(x=>x.id),['top','middle','bottom']);
+  assert(!('ideal' in r)&&!('conflicts' in r)&&!('penalty' in r.rows[0]));
+  const sorted=g.slots.slice().sort((a,b)=>pool.find(x=>x.name===b).reference-pool.find(x=>x.name===a).reference);
+  assert(E.score({...g,slots:sorted}).score>=E.score({...g,slots:sorted.slice().reverse()}).score);
   const replay=E.draw(E.start(cat,count,g.seen),first);assert(!g.seen.includes(replay.current));
   assert(!Object.hasOwn(g,'deck')&&!Object.hasOwn(g,'seed')&&!Object.hasOwn(g,'future'));
  }
@@ -36,21 +37,27 @@ for(const cat of ['music','movies']){
 }
 const p=E.catalog('music'),w=p.find(x=>x.name==='Wonderwall — Oasis'),h=p.find(x=>x.name==='Hotel Room Service — Pitbull');
 assert(w.reference>h.reference);
-const third=p.find(x=>x.reference>w.reference);const g={...E.start('music',3),slots:[third.name,h.name,w.name]};
-assert(E.score(g).score<100);assert(E.score(g).conflicts.some(x=>x.above===h.name&&x.below===w.name));
-const html=fs.readFileSync('docs/blind-ranking.html','utf8');assert(!/firebase|network\.js|app\.js\?/.test(html));assert(html.includes('blind-ranking-engine.js?v=43')&&html.includes('aria-current="page">Blind rankings'));
-console.log('PASS: both curated categories; 3/10/20 slots; locked ranks; one draw per placement; replay exclusions; exhaustion; refresh; perfect and reversed scoring; Wonderwall example; standalone page.');
-
-const names=['What Makes You Beautiful','Viva la Vida','Pink + White','Someone Like You','My Heart Will Go On','Umbrella','Hey Ya!','Money Trees','Havana','Not Like Us'].map(t=>p.find(x=>x.name.startsWith(t+' — ')).name);
-const review=E.score({...E.start('music',10),slots:names});
-assert(review.score>75&&review.score<100);
-assert(review.tied>0);
-const close=p.find(x=>x.name.startsWith('Someone Like You')),viva=p.find(x=>x.name.startsWith('Viva la Vida'));
-const reverseClose=E.score({...E.start('music',3),slots:[close.name,viva.name,h.name]});
-assert.equal(reverseClose.score,100);
-assert(E.score({...E.start('music',3),slots:[h.name,viva.name,w.name]}).score<60);
+const third=p.find(x=>x.reference>w.reference);
+const rate=names=>E.score({...E.start('music',names.length),slots:names});
+assert(rate([third.name,w.name,h.name]).score>rate([h.name,third.name,w.name]).score);
+const html=fs.readFileSync('docs/blind-ranking.html','utf8');assert(!/firebase|network\.js|app\.js\?/.test(html));assert(html.includes('blind-ranking-engine.js?v=44')&&html.includes('aria-current="page">Blind rankings'));
+const ui=fs.readFileSync('docs/blind-ranking.js','utf8');
+assert(!/Reference order|result\.ideal|result\.conflicts|r\.penalty/.test(ui));
+const namesFor=titles=>titles.map(t=>p.find(x=>x.name.startsWith(t+' — ')).name);
+const review=rate(namesFor(['What Makes You Beautiful','Viva la Vida','Pink + White','Someone Like You','My Heart Will Go On','Umbrella','Hey Ya!','Money Trees','Havana','Not Like Us']));
+const reported=namesFor(['Timber','Perfect','Riptide','Blinding Lights','No Role Modelz','Shake It Off','Bohemian Rhapsody','Take Me to Church','Give Me Everything','Radioactive']);
+const result=rate(reported);
+const sorted=reported.slice().sort((a,b)=>p.find(x=>x.name===b).reference-p.find(x=>x.name===a).reference);
+const oneMistake=[reported[0],...sorted.filter(n=>n!==reported[0])];
+assert(result.score>=80&&result.score<100);
+assert(rate(oneMistake).score>=90);
+assert(rate(sorted.slice().reverse()).score<result.score);
+assert(result.feedback[0].text.includes('Timber'));
+assert(review.score>=85);
+const close=p.filter(x=>x.reference>=95&&x.reference<=96).slice(0,3);
+assert(close.length===3);assert.equal(rate(close.map(x=>x.name)).score,100);assert.equal(rate(close.slice().reverse().map(x=>x.name)).score,100);
 const films=E.catalog('movies'),movie=n=>films.find(x=>x.name===n);
-assert(movie('Hidden Figures').reference>movie('The Super Mario Bros. Movie').reference+E.TOLERANCE);
-assert(movie('The Godfather').reference>movie('Minions').reference+E.TOLERANCE);
+assert(movie('Hidden Figures').reference>movie('The Super Mario Bros. Movie').reference+2);
+assert(movie('The Godfather').reference>movie('Minions').reference+2);
 assert(!html.includes('alpha-scores.js'));
-console.log('PASS: independent evidence for both pools; reported 10-song round',review.score.toFixed(1),'close calls, major inversion, classic-vs-blockbuster sanity checks');
+console.log('PASS: standalone game; whole-list score; no reference order or pairwise deductions; both screenshot rounds',review.score.toFixed(1),result.score.toFixed(1),'single displaced Timber',rate(oneMistake).score.toFixed(1),'reverse',rate(sorted.slice().reverse()).score.toFixed(1));

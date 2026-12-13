@@ -110,13 +110,12 @@ only on actual pool exhaustion, and items never repeat within a round.
 The game is single-player, has no Firebase connection, and cannot affect auction rooms.
 
 Blind rankings uses independent per-title assessments, not Change Alpha or
-auction scores. The score compares the items actually drawn; close calls
-(within two reference points) are accepted either way, and larger inversions
-cost disproportionately more. Close pools have a normalization floor so a
-single borderline preference cannot cause a huge loss. The results show one
-suggested reference order, costly reversals and collapsible title-level notes.
-No scores are visible before the round ends. See
-[method and evidence](feedback/blind-ranking-method.md).
+auction scores. The overall score judges broad placement fit relative to the
+average strength of the items drawn. Each item contributes at most once, with
+generous tolerance for comparable choices; no sorted reference order or
+pairwise penalties are calculated. Results show the submitted list plus brief
+feedback for its top, middle and bottom. No scores are visible before the
+round ends. See [method and evidence](feedback/blind-ranking-method.md).
 
 Recognition pool curation prioritizes enduring mainstream hits and recognizable
 movies over breadth, informed by Spotify's all-time listening data, Official

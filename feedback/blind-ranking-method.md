@@ -1,4 +1,4 @@
-# Blind Rankings reference model v2 (2026-12-13)
+# Blind Rankings whole-list model v3 (2026-12-13)
 
 This is an independent editorial model for the solo game, **not Change Alpha**.
 All 106 tracks and 78 films in the existing curated pools have title-specific
@@ -53,19 +53,30 @@ Movies: 20% craft/critics, 25% legacy, 25% estimated student appeal,
 20% storytelling/audience response, 10% reach. Movie craft and audience
 approval are blended, not treated as absolute measures.
 
-A reference is just a proposed ordering for that round. Comparisons with
-reference gaps of 2 points or less are accepted either way. For bigger gaps,
-weight = (gap - 2)^1.5 times a small top-reference-position multiplier
-(1 to 1.35). Total possible loss is normalized by the larger of the actual
-weight sum and 2.5^1.5 times the number of pairs. This prevents tiny or scarce
-differences from dominating the entire score. Perfect order always gets 100;
-a completely reversed close set may still score above zero. Large,
-unambiguous inversions remain consequential. Ranking scores have no auction
-balancing constraints or random bonuses.
+The solo game no longer constructs an ideal order or compares pairs.
+Instead, it uses the arithmetic mean of the existing independent title
+assessments for the current draw as a flexible baseline. Each title contributes
+once according to the broad section in which the player put it:
 
-Regression: reported December 13 round (What Makes You Beautiful, Viva la Vida,
-Pink + White, Someone Like You, My Heart Will Go On, Umbrella, Hey Ya!, Money
-Trees, Havana, Not Like Us) changes from 43.7 to 88.3; 20 of the 45 pairs are
-accepted either way. Wonderwall above Hotel Room Service remains a clear
-preference, and Hidden Figures above Super Mario Bros. Movie is likewise clear.
+- Top third: a below-average title may lose points, with progressively more
+  tolerance further down the section.
+- Middle third: generous tolerance for above- or below-average titles.
+- Bottom third: an above-average title may lose points, with progressively
+  less tolerance toward the very last spot.
+
+For position fraction p = (index + 0.5) / list size and delta = title
+assessment minus draw mean, the gap is max(0, -7.5p - delta) at the top,
+half of max(0, abs(delta) - 4) in the middle, and max(0, delta - 7.5(1-p))
+at the bottom. A placement loses at most 100/n points (10 in a ten-item
+round); loss grows linearly to this cap over 8 gap points. A close set can
+score well in many orders. Results show only the whole-list score, the
+player's list and broad section feedback, not numerical item deductions.
+The subjective independent assessments are still used internally as evidence,
+but no fixed rank is assigned to any title.
+
+Regression examples: the ten-song Timber-at-#1 screenshot changes from
+37.9 to 90.7. Moving Timber to #1 in an otherwise descending-by-assessment
+list scores 92.8, not a cascade of deductions. The earlier ten-song
+screenshot scores 99.3 (previously 88.3 under v2). Reversing the Timber
+set scores 77.5; broad tolerance is intentional, especially for similar titles.
 No drawn items, history, artwork, auction scores or Firebase rules are changed.
