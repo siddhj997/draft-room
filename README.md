@@ -98,3 +98,30 @@ Both switches are off by default. The previous **Enhanced finales** setting is s
 The original v40 light/dark landing design is preserved as **Layout 1** on the `layout-1` branch (commit `35e05f99dae14f590290a6e8330a03b05dae0dd8`). Layout 2 is a landing-only print-catalogue refinement: center masthead metadata, stacked perforated vouchers, tighter hero spacing, square ledger fields, four native number inputs with accessible minus/plus controls, an arrowed category index, stamp checkboxes and a parchment House Rules card. The existing palette and typography, all form names/values/limits, native validation, room creation/joining, theme preference, lobby and game screens remain intact.
 
 To restore Layout 1 without reverting any gameplay updates, change `data-landing-layout="2"` in `docs/index.html` to `data-landing-layout="1"`. The original markup is rendered and the landing-only styles and stepper enhancement are disabled. There is no additional player-facing toggle.
+
+### Blind Rankings (GitHub Pages)
+
+The separate **Blind rankings** navigation tab opens `docs/blind-ranking.html`.
+Choose the curated all-time music or movie pool and 3–20 items (default 10).
+Only one item is drawn at a time with browser cryptographic randomness; the next
+draw is made after a rank is locked, not from a precomputed deck. Local storage
+saves the current round and category-specific seen history. History resets
+only on actual pool exhaustion, and items never repeat within a round.
+The game is single-player, has no Firebase connection, and cannot affect auction rooms.
+
+The end score is 100 times the fraction of correctly ordered weighted pairs
+among the drawn items. An inversion costs more when the reference score gap
+is greater or a stronger reference rank is involved. Reference ties are not
+penalized. The reference is the existing Change Alpha weighted editorial
+assessment (with a few explicitly documented ranking-only exceptions); it is
+not an objective measure of taste. The results show a reference order and
+the most costly reversed pairs. No score is visible before the round ends.
+
+Recognition pool curation prioritizes enduring mainstream hits and recognizable
+movies over breadth, informed by Spotify's all-time listening data, Official
+Charts' legacy streaming recap, and broad box-office recognition. See:
+- https://newsroom.spotify.com/2026-04-23/spotify-20-data-listening-trends/
+- https://www.officialcharts.com/chart-news/the-top-300-most-streamed-songs-from-the-70s-80s-and-90s-revealed/
+- https://www.boxofficemojo.com/chart/top_lifetime_gross/?area=XWW
+
+Run `node tests/test-blind-ranking.cjs` for the standalone engine regression suite.
