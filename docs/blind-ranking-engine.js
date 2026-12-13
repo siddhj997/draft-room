@@ -1,7 +1,27 @@
 'use strict';
 (() => {
   const MIN=3, MAX=20, DEFAULT=10, VERSION=1;
-  const weights={music:[20,15,25,25,15],movies:[40,25,10,20,5]};
+  const weights={music:[25,25,25,15,10],movies:[20,25,25,20,10]};
+  const TOLERANCE=2;
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const rounded=v=>Math.round(v*10)/10;
+  function assess(id,name){
+    const a=window.BlindRankingAssessments[id]?.[name];
+    if(!a)throw Error("Missing independent ranking assessment: "+name);
+    const [legacy,youth,craft,peak]=a.editorial;
+    let criteria;
+    if(id==="music"){
+      const [streams,daily]=a.evidence;
+      // Log scale: older pre-streaming hits are not punished linearly by raw plays.
+      const longevity=clamp(80+10*Math.log2(streams/1000),60,100);
+      const current=clamp(80+10*Math.log2(daily/400),60,100);
+      criteria=[rounded(.8*legacy+.2*longevity),legacy,rounded(.9*youth+.1*current),craft,peak];
+    }else{
+      const [critics,audience]=a.evidence;
+      criteria=[rounded(.75*craft+.25*critics),legacy,rounded(.8*youth+.2*audience),rounded(.6*craft+.4*audience),peak];
+    }
+    return {reference:rounded(criteria.reduce((s,v,i)=>s+v*weights[id][i]/100,0)),criteria,note:a.note};
+  }
   const key='draft-room-blind-ranking-v1';
   const validCount=n=>Number.isInteger(n)&&n>=MIN&&n<=MAX;
   function randomIndex(n){
@@ -16,9 +36,7 @@
     const byName=new Map(pool.items.map(x=>[x[0],x]));
     return names.map(name=>{
       const existing=byName.get(name),row=existing||window.BlindRankingExtraItems?.[name];if(!row)throw Error('Missing ranking item: '+name);
-      const override=window.BlindRankingReferenceOverrides?.[name];
-      const balanced=existing?window.DraftAlpha.row(id,row).slice(2,7):null;
-      return {name,description:row[1],reference:override??balanced.reduce((s,v,i)=>s+v*weights[id][i],0)};
+      return {name,description:row[1],...assess(id,name)};
     });
   }
   function cleanHistory(raw, ids){
@@ -64,17 +82,20 @@
     let total=0,lost=0,correct=0,wrong=0,tied=0;const conflicts=[];
     for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
       const diff=items[i].reference-items[j].reference;
-      if(!diff){tied++;continue;}
-      // Gap in weighted editorial reference (1–1100) and importance of the
-      // higher reference rank. Weights depend only on the drawn set, not on
-      // the submitted order, ensuring an exact 100 perfect / 0 reversed scale.
+      const gap=Math.abs(diff);
+      // No penalty for preferences within two points. Only meaningful
+      // differences count, and squaring the excess emphasizes clear misses.
+      if(gap<=TOLERANCE+1e-8){tied++;continue;}
       const top=Math.min(rows[i].idealRank,rows[j].idealRank);
-      const weight=(100+Math.abs(diff))*(1+(items.length-top)/(items.length-1));
+      const weight=Math.pow(gap-TOLERANCE,1.5)*(1+0.35*(items.length-top)/(items.length-1));
       total+=weight;
       if(diff>0){correct++;continue;}
       wrong++;lost+=weight;rows[i].lost+=weight/2;rows[j].lost+=weight/2;rows[i].conflicts++;rows[j].conflicts++;
       conflicts.push({above:items[i].name,below:items[j].name,aboveRank:i+1,belowRank:j+1,weight});
     }
+    // Absolute difficulty floor avoids turning a single debatable comparison
+    // in a close pool into a massive loss. A fully reversed wide pool still suffers.
+    total=Math.max(total,(items.length*(items.length-1)/2)*Math.pow(2.5,1.5));
     for(const row of rows)row.penalty=total?100*row.lost/total:0;
     return {score:total?Math.max(0,Math.min(100,100*(1-lost/total))):100,correct,wrong,tied,rows,ideal:ideal.map(x=>({name:x.name,rank:idealRanks.get(x.name)})),conflicts:conflicts.sort((a,b)=>b.weight-a.weight).map(c=>({...c,penalty:total?100*c.weight/total:0}))};
   }
@@ -96,5 +117,5 @@
     blank.history[g.category]=seen;
     return blank;
   }
-  window.BlindRankingEngine={MIN,MAX,DEFAULT,key,catalog,start,draw,place,score,restore};
+  window.BlindRankingEngine={MIN,MAX,DEFAULT,TOLERANCE,key,catalog,start,draw,place,score,restore};
 })();

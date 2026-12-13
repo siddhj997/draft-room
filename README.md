@@ -109,13 +109,14 @@ saves the current round and category-specific seen history. History resets
 only on actual pool exhaustion, and items never repeat within a round.
 The game is single-player, has no Firebase connection, and cannot affect auction rooms.
 
-The end score is 100 times the fraction of correctly ordered weighted pairs
-among the drawn items. An inversion costs more when the reference score gap
-is greater or a stronger reference rank is involved. Reference ties are not
-penalized. The reference is the existing Change Alpha weighted editorial
-assessment (with a few explicitly documented ranking-only exceptions); it is
-not an objective measure of taste. The results show a reference order and
-the most costly reversed pairs. No score is visible before the round ends.
+Blind rankings uses independent per-title assessments, not Change Alpha or
+auction scores. The score compares the items actually drawn; close calls
+(within two reference points) are accepted either way, and larger inversions
+cost disproportionately more. Close pools have a normalization floor so a
+single borderline preference cannot cause a huge loss. The results show one
+suggested reference order, costly reversals and collapsible title-level notes.
+No scores are visible before the round ends. See
+[method and evidence](feedback/blind-ranking-method.md).
 
 Recognition pool curation prioritizes enduring mainstream hits and recognizable
 movies over breadth, informed by Spotify's all-time listening data, Official

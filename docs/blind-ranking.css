@@ -67,3 +67,5 @@
 .br-warning{color:var(--accent);margin-top:14px}
 #rank-app button:focus-visible,#rank-app input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:700px){.br-intro{grid-template-columns:1fr;padding-top:0}.br-sample{display:none}.br-setup,.br-board{grid-template-columns:1fr;gap:18px}.br-current{position:static;gap:10px;padding:14px}.br-art{height:185px}.br-results{gap:10px}.br-results h2{font-size:21px!important}.br-results .sub{min-height:64px;font-size:12px}.br-results .br-slot{grid-template-columns:26px minmax(0,1fr)!important;gap:5px!important;padding-right:5px!important;font-size:12px!important}.br-results .br-number{font-size:14px}.br-results .br-slot-title small{font-size:11px}.br-results .br-penalty{grid-column:2;font-size:10px;padding-bottom:4px}.br-result-hero{align-items:flex-end}.br-result-hero p{font-size:12px}.br-categories{grid-template-columns:1fr}.br-intro h1{font-size:52px!important}}
+.br-method summary{cursor:pointer;font-weight:700}
+.br-method ul{padding-left:20px;line-height:1.5;margin:12px 0}

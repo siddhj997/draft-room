@@ -10,15 +10,6 @@ window.BlindRankingPools = {
   ]
 };
 
-// Ranking-only exceptions (never modify the auction catalog). The enduring
-// cross-generation recognition of Wonderwall merits a stronger reference;
-// the Pitbull party hit is strong but has less broad long-term legacy.
-// https://www.officialcharts.com/chart-news/the-top-300-most-streamed-songs-from-the-70s-80s-and-90s-revealed/
-// https://www.officialcharts.com/songs/pitbull-hotel-room-service/
-window.BlindRankingReferenceOverrides={
-  "Wonderwall — Oasis":9690,
-  "Hotel Room Service — Pitbull":9290
-};
 window.BlindRankingExtraItems={
   "Hotel Room Service — Pitbull":["Hotel Room Service — Pitbull","2000s · pop / dance"]
 };
