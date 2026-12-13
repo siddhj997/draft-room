@@ -1,4 +1,4 @@
-# Blind Rankings whole-list model v3 (2026-12-13)
+# Blind Rankings whole-list model v4 (2026-12-13)
 
 This is an independent editorial model for the solo game, **not Change Alpha**.
 All 106 tracks and 78 films in the existing curated pools have title-specific
@@ -53,30 +53,30 @@ Movies: 20% craft/critics, 25% legacy, 25% estimated student appeal,
 20% storytelling/audience response, 10% reach. Movie craft and audience
 approval are blended, not treated as absolute measures.
 
-The solo game no longer constructs an ideal order or compares pairs.
-Instead, it uses the arithmetic mean of the existing independent title
-assessments for the current draw as a flexible baseline. Each title contributes
-once according to the broad section in which the player put it:
+The solo game does not construct an ideal order or compare pairs.
+It evaluates the overall quality progression from top to bottom using the
+draw's mean and standard deviation. Each title contributes once. Section
+feedback groups the same losses into top, middle and bottom.
 
-- Top third: a below-average title may lose points, with progressively more
-  tolerance further down the section.
-- Middle third: generous tolerance for above- or below-average titles.
-- Bottom third: an above-average title may lose points, with progressively
-  less tolerance toward the very last spot.
+For position fraction p = (index + 0.5) / list size, delta = title
+assessment minus draw mean, and spread = population standard deviation
+of the drawn assessments, the target is 1.5(1-2p) * spread. The tolerance
+is max(0.65, 0.5 * max(spread, 1.5)). Loss is the absolute deviation from
+the target beyond that tolerance, divided by 3 * max(spread, 1.5), capped
+at one, multiplied by 100/n. A placement thus loses at most 100/n points.
+No reference list, pairwise comparisons or numerical item deductions are
+displayed. Similar titles retain meaningful tolerance.
 
-For position fraction p = (index + 0.5) / list size and delta = title
-assessment minus draw mean, the gap is max(0, -7.5p - delta) at the top,
-half of max(0, abs(delta) - 4) in the middle, and max(0, delta - 7.5(1-p))
-at the bottom. A placement loses at most 100/n points (10 in a ten-item
-round); loss grows linearly to this cap over 8 gap points. A close set can
-score well in many orders. Results show only the whole-list score, the
-player's list and broad section feedback, not numerical item deductions.
-The subjective independent assessments are still used internally as evidence,
-but no fixed rank is assigned to any title.
+Calibration (300 seeded draws per category and each of 3, 10, 20 slots):
+ten-item random lists averaged 78.2 (songs) and 78.7 (movies); the
+corresponding descending-assessment lists averaged 99.1 and 98.5.
+Only 1 of 600 random ten-item lists scored 95 or higher. Short three-item
+rounds naturally have a higher chance of a strong ordering. This simulation
+is a calibration check, not observed player performance.
 
-Regression examples: the ten-song Timber-at-#1 screenshot changes from
-37.9 to 90.7. Moving Timber to #1 in an otherwise descending-by-assessment
-list scores 92.8, not a cascade of deductions. The earlier ten-song
-screenshot scores 99.3 (previously 88.3 under v2). Reversing the Timber
-set scores 77.5; broad tolerance is intentional, especially for similar titles.
-No drawn items, history, artwork, auction scores or Firebase rules are changed.
+Prior screenshot examples: Timber at #1 in the submitted ten-song list
+scores 76.2 (v3: 90.7); Timber at #1 in an otherwise descending list
+scores 89.2 (v3: 92.8), and the reversed set scores 64.8 (v3: 77.5).
+The earlier ten-song screenshot scores 83.7 (v3: 99.3).
+No title assessments, drawn items, history, artwork, auction scores or
+Firebase rules are changed.

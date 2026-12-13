@@ -110,8 +110,8 @@ only on actual pool exhaustion, and items never repeat within a round.
 The game is single-player, has no Firebase connection, and cannot affect auction rooms.
 
 Blind rankings uses independent per-title assessments, not Change Alpha or
-auction scores. The overall score judges broad placement fit relative to the
-average strength of the items drawn. Each item contributes at most once, with
+auction scores. The overall score judges placement fit against a smooth quality progression
+calibrated to the mean and spread of the items drawn. Each item contributes at most once, with
 generous tolerance for comparable choices; no sorted reference order or
 pairwise penalties are calculated. Results show the submitted list plus brief
 feedback for its top, middle and bottom. No scores are visible before the

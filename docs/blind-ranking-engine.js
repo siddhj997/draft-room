@@ -79,6 +79,10 @@
     // Each item contributes once against a broad, draw-relative section.
     // No pairwise comparisons, sorted reference, or cascading losses.
     const n=items.length, mean=items.reduce((sum,item)=>sum+item.reference,0)/n;
+    // A tight draw needs a tighter judging scale than a wide draw, but
+    // retain an absolute floor so nearly equal choices remain interchangeable.
+    const spread=Math.sqrt(items.reduce((sum,item)=>sum+(item.reference-mean)**2,0)/n);
+    const scale=Math.max(spread,1.5), tolerance=Math.max(.65,.5*scale);
     const sections=[
       {id:'top',label:'Top of the list',count:0,loss:0,issues:[]},
       {id:'middle',label:'Middle of the list',count:0,loss:0,issues:[]},
@@ -86,23 +90,14 @@
     ];
     const rows=items.map((item,i)=>{
       const position=(i+.5)/n, delta=item.reference-mean;
-      let section, gap, kind;
-      if(position<1/3){
-        section=sections[0];
-        // The very first spot has a slightly higher bar, but the top third
-        // is a flexible band, not a prescribed order.
-        gap=Math.max(0,-7.5*position-delta);
-        kind='high';
-      }else if(position>2/3){
-        section=sections[2];
-        gap=Math.max(0,delta-7.5*(1-position));
-        kind='low';
-      }else{
-        section=sections[1];
-        gap=Math.max(0,Math.abs(delta)-4)*.5;
-        kind=delta<0?'high':'low';
-      }
-      const loss=clamp(gap/8,0,1)*100/n;
+      const section=sections[position<1/3?0:position>2/3?2:1];
+      // A smooth overall quality curve rewards a convincing progression
+      // through the list. There is no item-to-item comparison or ideal order.
+      const target=1.5*(1-2*position)*spread;
+      const deviation=delta-target;
+      const gap=Math.max(0,Math.abs(deviation)-tolerance);
+      const kind=deviation<0?'high':'low';
+      const loss=clamp(gap/(3*scale),0,1)*100/n;
       section.count++;section.loss+=loss;
       if(loss>0) section.issues.push({name:item.name,rank:i+1,loss,kind});
       return {name:item.name,rank:i+1};
@@ -111,7 +106,7 @@
     const feedback=sections.map(s=>{
       const issue=s.issues.reduce((worst,x)=>!worst||x.loss>worst.loss?x:worst,null);
       const avgLoss=s.loss*n/(100*Math.max(1,s.count));
-      const level=avgLoss<=.06&&(!issue||issue.loss<100/n*.15)?'strong':avgLoss<=.3?'reasonable':'mixed';
+      const level=avgLoss<=.08&&(!issue||issue.loss<100/n*.2)?'strong':avgLoss<=.25?'reasonable':'mixed';
       const good=s.id==='top'?'Your strongest spots generally went to convincing headliners.':s.id==='middle'?'The middle makes sense for a set of comparable choices.':'The lower spots generally fit relative to the rest of this draw.';
       const concern=issue?(issue.name+' at #'+issue.rank+(issue.kind==='high'?' is a less convincing choice that high in this particular set.':' has a strong case for a higher spot in this particular set.')):'';
       return {id:s.id,label:s.label,level,text:issue&&issue.loss>=100/n*.08?concern:good};
