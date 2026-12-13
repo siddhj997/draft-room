@@ -103,6 +103,13 @@
       return {name:item.name,rank:i+1};
     });
     const totalLoss=sections.reduce((sum,s)=>sum+s.loss,0);
+    // Only consistently backwards lists incur the whole-list deduction.
+    // This is a single covariance calculation, never a comparison of pairs.
+    // The fit gate protects otherwise strong lists with one misplaced item.
+    const positionSpread=Math.sqrt((n*n-1)/(12*n*n));
+    const trend=clamp(items.reduce((sum,item,i)=>sum+(item.reference-mean)*(.5-(i+.5)/n),0)/(n*scale*positionSpread),-1,1);
+    const trendLoss=36*Math.pow(clamp((-trend-.1)/.9,0,1),1.3)*clamp((totalLoss-20)/10,0,1);
+    const overall=trendLoss>=8?'The list is consistently backwards: many of the strongest choices sit near the bottom, while weaker choices occupy the top.':trendLoss>=2?'The overall order is uneven, with too much strength concentrated lower down.':'';
     const feedback=sections.map(s=>{
       const issue=s.issues.reduce((worst,x)=>!worst||x.loss>worst.loss?x:worst,null);
       const avgLoss=s.loss*n/(100*Math.max(1,s.count));
@@ -111,7 +118,7 @@
       const concern=issue?(issue.name+' at #'+issue.rank+(issue.kind==='high'?' is a less convincing choice that high in this particular set.':' has a strong case for a higher spot in this particular set.')):'';
       return {id:s.id,label:s.label,level,text:issue&&issue.loss>=100/n*.08?concern:good};
     });
-    return {score:clamp(100-totalLoss,0,100),rows,feedback};
+    return {score:clamp(100-totalLoss-trendLoss,0,100),rows,feedback,overall};
   }
   function restore(raw){
     const blank={history:{music:[],movies:[]},game:null,category:'music',count:DEFAULT};

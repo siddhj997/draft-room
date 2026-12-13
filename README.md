@@ -113,7 +113,8 @@ Blind rankings uses independent per-title assessments, not Change Alpha or
 auction scores. The overall score judges placement fit against a smooth quality progression
 calibrated to the mean and spread of the items drawn. Each item contributes at most once, with
 generous tolerance for comparable choices; no sorted reference order or
-pairwise penalties are calculated. Results show the submitted list plus brief
+pairwise penalties are calculated. A consistently backwards overall trend
+can incur a further deduction, gated by substantial base placement loss. Results show the submitted list plus brief
 feedback for its top, middle and bottom. No scores are visible before the
 round ends. See [method and evidence](feedback/blind-ranking-method.md).
 

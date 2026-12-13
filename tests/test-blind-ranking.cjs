@@ -40,7 +40,7 @@ assert(w.reference>h.reference);
 const third=p.find(x=>x.reference>w.reference);
 const rate=names=>E.score({...E.start('music',names.length),slots:names});
 assert(rate([third.name,w.name,h.name]).score>rate([h.name,third.name,w.name]).score);
-const html=fs.readFileSync('docs/blind-ranking.html','utf8');assert(!/firebase|network\.js|app\.js\?/.test(html));assert(html.includes('blind-ranking-engine.js?v=45')&&html.includes('aria-current="page">Blind rankings'));
+const html=fs.readFileSync('docs/blind-ranking.html','utf8');assert(!/firebase|network\.js|app\.js\?/.test(html));assert(html.includes('blind-ranking-engine.js?v=46')&&html.includes('aria-current="page">Blind rankings'));
 const ui=fs.readFileSync('docs/blind-ranking.js','utf8');
 assert(!/Reference order|result\.ideal|result\.conflicts|r\.penalty/.test(ui));
 const namesFor=titles=>titles.map(t=>p.find(x=>x.name.startsWith(t+' — ')).name);
@@ -51,7 +51,11 @@ const sorted=reported.slice().sort((a,b)=>p.find(x=>x.name===b).reference-p.find
 const oneMistake=[reported[0],...sorted.filter(n=>n!==reported[0])];
 assert(result.score>=70&&result.score<85);
 assert(rate(oneMistake).score>=85&&rate(oneMistake).score<95);
-assert(rate(sorted.slice().reverse()).score<result.score);
+assert(rate(sorted.slice().reverse()).score<40);
+const deliberatelyBad=rate(namesFor(['Hotel Room Service','Timber','Party Rock Anthem','Faded','Give Me Everything','Perfect','Someone Like You','Bohemian Rhapsody','Billie Jean','Blinding Lights']));
+assert(deliberatelyBad.score>=20&&deliberatelyBad.score<=35);
+assert(deliberatelyBad.overall.includes('backwards'));
+console.log('Deliberately bad ranking:',deliberatelyBad.score.toFixed(1));
 assert(result.feedback[0].text.includes('Timber'));
 assert(review.score>=75&&review.score<95);
 const close=p.filter(x=>x.reference>=95&&x.reference<=96).slice(0,3);
@@ -70,17 +74,19 @@ for(const cat of ['music','movies']){
  const pool=E.catalog(cat), refs=new Map(pool.map(x=>[x.name,x.reference]));
  const rateDraw=slots=>E.score({...E.start(cat,slots.length),slots}).score;
  for(const count of [3,10,20]){
-  let randomSum=0,goodSum=0,high=0;
+  let randomSum=0,goodSum=0,high=0,reverseSum=0,reverseLow=0;
   const rounds=300;
   for(let t=0;t<rounds;t++){
    const draw=shuffle(pool.map(x=>x.name)).slice(0,count);
    const score=rateDraw(draw);randomSum+=score;if(score>=95)high++;
-   goodSum+=rateDraw(draw.slice().sort((a,b)=>refs.get(b)-refs.get(a)));
+   const ordered=draw.slice().sort((a,b)=>refs.get(b)-refs.get(a));
+   goodSum+=rateDraw(ordered);
+   const reverseScore=rateDraw(ordered.slice().reverse());reverseSum+=reverseScore;if(reverseScore<40)reverseLow++;
   }
   const avg=randomSum/rounds, good=goodSum/rounds;
-  assert(avg>=65&&avg<=88,cat+' '+count+' random mean '+avg);
+  assert(avg>=60&&avg<=88,cat+' '+count+' random mean '+avg);
   assert(good>=93&&good>avg+8,cat+' '+count+' strong mean '+good);
-  if(count>=10)assert(high/rounds<.05,cat+' inflated high scores '+high);
-  console.log(cat,count,'random mean',avg.toFixed(1),'ordered mean',good.toFixed(1),'random 95+',high+'/'+rounds);
+  if(count>=10){assert(high/rounds<.05,cat+' inflated high scores '+high);assert(reverseLow/rounds>.65,cat+' reversed lists not punished '+reverseLow);}
+  console.log(cat,count,'random mean',avg.toFixed(1),'ordered mean',good.toFixed(1),'random 95+',high+'/'+rounds,'reverse mean',(reverseSum/rounds).toFixed(1),'reverse <40',reverseLow+'/'+rounds);
  }
 }
