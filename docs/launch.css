@@ -1,0 +1,17 @@
+/* Public-facing links use the existing paper/ink palette in both themes. */
+.site-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.site-footer p{margin:0;font-size:12px;line-height:1.5}
+.site-footer nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.site-footer a{color:var(--ink);text-underline-offset:3px;font-size:12px}
+.site-footer .support-link{color:var(--accent);border:1px solid currentColor;padding:9px 12px;font-weight:700;text-decoration:none}
+.site-footer a:hover,.site-footer a:focus-visible{color:var(--accent);text-decoration:underline}
+.result-share{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:16px 0 4px}
+.result-share button,#rank-app .result-share button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:10px 16px;box-shadow:none;font:700 13px 'Courier New',monospace;border-radius:0}
+.result-share button:hover,#rank-app .result-share button:hover{border-color:var(--accent);color:var(--accent)}
+.result-share [role=status]{font-size:12px;color:var(--muted)}
+.public-info{max-width:820px;margin:auto;padding:32px 30px 48px;line-height:1.65}
+.public-info h1{font:400 clamp(38px,7vw,62px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:0 0 24px}
+.public-info h2{font:400 26px Georgia,serif;margin:28px 0 6px}
+.public-info a{color:var(--accent);text-underline-offset:3px}
+.public-info p{margin:10px 0}
+@media(max-width:700px){.site-footer{padding:18px 16px}.public-info{padding:24px 16px 35px}.site-footer nav{gap:12px}}

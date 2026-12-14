@@ -126,3 +126,23 @@ Charts' legacy streaming recap, and broad box-office recognition. See:
 - https://www.boxofficemojo.com/chart/top_lifetime_gross/?area=XWW
 
 Run `node tests/test-blind-ranking.cjs` for the standalone engine regression suite.
+
+### Public launch preparation (v47)
+
+The free GitHub Pages site includes voluntary Patreon support links, About and
+Privacy pages, canonical URLs, social metadata and a branded share preview,
+favicon, and a sitemap at `/draft-room/sitemap.xml`. Result-sharing buttons
+share only built-in category and placement (or completion for tied auctions)
+or solo category/count/score, plus a fixed public game URL. Private room codes,
+player names and custom category labels are deliberately excluded. Sharing is
+on demand, with native sharing and clipboard/manual fallback.
+
+Search Console ownership verification and sitemap submission are manual.
+Analytics is not enabled: it requires an owner-controlled service/token and
+a privacy review before integration. Do not send room codes, chat messages,
+player names, item histories, or other private room information to analytics.
+The existing room database, game engines, images, and Firebase rules are
+unchanged. Before broad promotion, review permissions for third-party game
+imagery: a source/credit or rights-holder notice does not establish a license.
+
+Run `node tests/test-launch.cjs` to check public links and sharing.
